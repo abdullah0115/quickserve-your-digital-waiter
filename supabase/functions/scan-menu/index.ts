@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
   if (!quota.allowed) {
     return respond({
       error: quota.is_trial
-        ? `You've used all ${quota.scans_limit} menu scans included in your trial. Add items manually or upgrade to keep scanning.`
+        ? `You've used all ${quota.scans_limit} menu scans included in your plan. Add items manually, or contact us for more scans.`
         : `You've used all ${quota.scans_limit} menu scans included in your plan this month. Try again next month or add items manually.`,
       scans_used: quota.scans_used,
       scans_limit: quota.scans_limit,

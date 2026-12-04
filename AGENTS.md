@@ -10,7 +10,7 @@ Main features:
 - Live order tracking for customers (auto-polling status page, no manual refresh needed)
 - Owner Dashboard: menu management (with AI photo-scan import via Groq), QR code generation/print/regenerate, live orders KDS, Analytics (date-range picker, top items, peak hours, category breakdown, CSV export), Settings/branding, staff notification alerts
 - Per-business selectable **menu theme presets** (`warm_classic` / `modern_minimal` / `bold_dark`)
-- Subscription plans (trial + paid, Paddle billing) with plan-gated feature limits (table count, daily orders, analytics depth, menu-scan quota)
+- Invite-only access (new businesses start `pending` and are activated by hand in /admin) + paid plans (Paddle billing planned) with plan-gated feature limits (table count, daily orders, analytics depth, menu-scan quota)
 - Offline-first customer ordering (IndexedDB queue) for flaky cafe wifi
 - PWA (installable, service worker, push-style browser notifications)
 

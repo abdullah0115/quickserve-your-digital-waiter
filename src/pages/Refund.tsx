@@ -28,10 +28,10 @@ export default function Refund() {
           </section>
 
           <section>
-            <h2 className="font-display text-xl font-semibold mb-2">1. Try before you pay</h2>
+            <h2 className="font-display text-xl font-semibold mb-2">1. See it before you pay</h2>
             <p>
-              Every new Business account starts on a 14-day free trial with no credit card
-              required, so you can evaluate QuickWaiterz fully before paying anything.
+              New Business accounts are activated by our team after a call and a live demo, so you
+              can see exactly how QuickWaiterz works for your restaurant before paying anything.
             </p>
           </section>
 
@@ -52,7 +52,7 @@ export default function Refund() {
               You can cancel your subscription at any time by contacting us. Cancelling stops
               future billing — you keep access to your paid plan until the end of the billing
               period you've already paid for (or receive a refund for it if you're still within
-              the 14-day window above), after which your account moves to the free plan. We
+              the 14-day window above), after which online ordering on your account is paused. We
               don't charge cancellation fees.
             </p>
           </section>

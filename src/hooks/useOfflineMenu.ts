@@ -12,6 +12,7 @@ export interface Cat { id: string; name: string; display_order: number }
 export interface Item {
   id: string; name: string; description: string | null; price: number
   category_id: string | null; image_url: string | null; is_available: boolean; is_featured: boolean
+  is_deal: boolean; original_price: number | null
 }
 
 // Fetches business + menu for the given slug, caching every successful

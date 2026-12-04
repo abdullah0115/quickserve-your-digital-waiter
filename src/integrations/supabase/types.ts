@@ -216,9 +216,11 @@ export type Database = {
           id: string
           image_url: string | null
           is_available: boolean
+          is_deal: boolean
           is_featured: boolean
           name: string
           name_urdu: string | null
+          original_price: number | null
           preparation_time: number
           price: number
           updated_at: string
@@ -233,9 +235,11 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_deal?: boolean
           is_featured?: boolean
           name: string
           name_urdu?: string | null
+          original_price?: number | null
           preparation_time?: number
           price: number
           updated_at?: string
@@ -250,9 +254,11 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_deal?: boolean
           is_featured?: boolean
           name?: string
           name_urdu?: string | null
+          original_price?: number | null
           preparation_time?: number
           price?: number
           updated_at?: string

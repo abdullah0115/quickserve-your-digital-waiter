@@ -10,3 +10,13 @@ export function getAppOrigin(): string {
   if (import.meta.env.DEV) return window.location.origin;
   return SITE_URL;
 }
+
+// Access is invite-only for now: new restaurant accounts start "pending"
+// and are activated by hand from /admin after a call. Every "get access"
+// CTA on the marketing site opens a WhatsApp chat instead of a self-serve
+// trial. Keep this the one place the number lives.
+export const WHATSAPP_NUMBER = "923162612303";
+
+export function whatsappLink(message = "Hi! I'd like to get QuickWaiterz for my restaurant."): string {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}

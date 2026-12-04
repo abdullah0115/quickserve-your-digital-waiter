@@ -1,4 +1,4 @@
-import { Minus, Plus, Star } from "lucide-react";
+import { Minus, Plus, Star, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getCategoryIcon } from "@/lib/categoryIcon";
 import type { Item } from "@/hooks/useOfflineMenu";
@@ -14,10 +14,6 @@ interface MenuItemCardProps {
   onDecrement: () => void;
 }
 
-// Reads every visual value from the --theme-* custom properties set by
-// Menu.tsx on an ancestor element (see src/lib/theme.ts) — this component
-// itself has no idea which preset is active, so a new preset never needs
-// a change here, only a new entry in THEME_PRESETS.
 export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, onAdd, onIncrement, onDecrement }: MenuItemCardProps) {
   const CategoryIcon = getCategoryIcon(item.name, categoryName);
 
@@ -56,6 +52,7 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
             <Star className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: "var(--theme-accent)" }} fill="currentColor" />
           )}
         </div>
+        {item.is_deal && <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-semibold uppercase" style={{ color: "var(--theme-accent)" }}><Tag className="w-3 h-3" /> Deal</span>}
 
         {item.description && (
           <p
@@ -72,6 +69,7 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
             style={{ color: "var(--theme-accent)", fontFamily: "var(--theme-font-body)" }}
           >
             PKR {Number(item.price).toLocaleString()}
+            {item.is_deal && item.original_price && <del className="ml-1.5 text-xs opacity-60">PKR {Number(item.original_price).toLocaleString()}</del>}
           </span>
 
           {!item.is_available ? (

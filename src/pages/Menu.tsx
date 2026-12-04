@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ShoppingCart, ClipboardList, Search, Plus, Minus, Trash2, UtensilsCrossed, Loader2, Check, WifiOff, X } from "lucide-react";
+import { ArrowLeft, ShoppingCart, ClipboardList, Search, Plus, Minus, Trash2, UtensilsCrossed, Loader2, Check, WifiOff, X, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -124,6 +124,7 @@ export default function Menu() {
     if (search && !it.name.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   }), [items, selectedCat, search]);
+  const deals = useMemo(() => items.filter((it) => it.is_deal && it.is_available), [items]);
 
   // Grouped by category (in the business's own display_order) so the page
   // has a real H1 restaurant name -> H2 category -> H3 item heading
@@ -464,6 +465,15 @@ export default function Menu() {
               <Input className="pl-9" placeholder="Search menu..." value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
           </div>
+          {deals.length > 0 && <section className="container mx-auto px-4 pb-5" aria-label="Special deals">
+            <div className="flex items-center gap-2 mb-3" style={{ color: "var(--theme-text)" }}><Tag className="w-4 h-4" style={{ color: "var(--theme-accent)" }} /><h2 className="text-lg font-semibold" style={{ fontFamily: "var(--theme-font-heading)" }}>Special Deals</h2></div>
+            <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2">
+              {deals.map((deal) => <article key={deal.id} className="snap-start shrink-0 w-[min(82vw,340px)] overflow-hidden border flex rounded-xl" style={{ background: "var(--theme-card-bg)", borderColor: "var(--theme-card-border)", borderRadius: "var(--theme-radius)", color: "var(--theme-text)" }}>
+                {deal.image_url ? <img src={deal.image_url} alt="" className="w-28 sm:w-36 object-cover" /> : <div className="w-28 sm:w-36 flex items-center justify-center" style={{ background: "var(--theme-accent-light)" }}><Tag className="w-8 h-8" style={{ color: "var(--theme-accent)" }} /></div>}
+                <div className="p-3 flex-1 min-w-0"><span className="text-[10px] uppercase font-bold tracking-wide" style={{ color: "var(--theme-accent)" }}>Special deal</span><h3 className="font-semibold truncate" style={{ fontFamily: "var(--theme-font-heading)" }}>{deal.name}</h3>{deal.description && <p className="text-xs line-clamp-1" style={{ color: "var(--theme-text-muted)" }}>{deal.description}</p>}<div className="flex items-center justify-between gap-2 mt-2"><span className="font-bold text-sm" style={{ color: "var(--theme-accent)" }}>PKR {Number(deal.price).toLocaleString()} {deal.original_price && <del className="ml-1 text-xs opacity-60">{Number(deal.original_price).toLocaleString()}</del>}</span><button type="button" onClick={() => cart.addItem(business!.id, { id: deal.id, name: deal.name, price: Number(deal.price), image_url: deal.image_url })} className="px-3 py-1.5 text-xs font-medium" style={{ background: "var(--theme-accent)", color: "var(--theme-on-accent)", borderRadius: "var(--theme-button-radius)" }}>Add</button></div></div>
+              </article>)}
+            </div>
+          </section>}
           {/* Categories */}
           <div className="container mx-auto px-4 pb-3 overflow-x-auto">
             <div className="flex gap-2 min-w-max">

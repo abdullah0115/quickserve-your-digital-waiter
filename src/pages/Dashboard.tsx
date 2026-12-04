@@ -30,7 +30,7 @@ import { toast } from "sonner";
 import { SEO } from "@/components/SEO";
 import { NotificationBell } from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
-import { getAppOrigin } from "@/lib/site";
+import { getAppOrigin, whatsappLink } from "@/lib/site";
 import { format } from "date-fns";
 import { businessSettingsSchema, menuItemFormSchema, qrCodeFormSchema, firstZodError } from "@/lib/validation";
 import { useSubscriptionLimits, type PlanLimits, type SubscriptionUsage } from "@/hooks/useSubscriptionLimits";
@@ -45,6 +45,7 @@ interface Category { id: string; name: string; display_order: number; }
 interface MenuItem {
   id: string; name: string; description: string | null; price: number;
   category_id: string | null; is_available: boolean; is_featured: boolean; image_url: string | null;
+  is_deal: boolean; original_price: number | null;
 }
 interface Order {
   id: string; business_id: string; token_number: number; customer_name: string;
@@ -174,36 +175,93 @@ export default function Dashboard() {
               desktop), but this single bar (and the one NotificationBell
               inside it) is always mounted, so the bell never double-mounts
               and its realtime subscription never collides with itself. */}
-          <div className="bg-card border-b p-3 sticky top-0 z-10 flex items-center gap-2">
-            <div className="flex-1 min-w-0 lg:hidden">
-              <Select value={tab} onValueChange={setTab}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {NAV.map((n) => (
-                    <SelectItem key={n.id} value={n.id}>
-                      {n.label}{n.id === "orders" && liveCount > 0 ? ` (${liveCount})` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <div className="bg-card/95 backdrop-blur border-b sticky top-0 z-10">
+            <div className="px-4 lg:px-3 h-14 flex items-center gap-3">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1 lg:hidden">
+                <div className="w-8 h-8 rounded-lg bg-gradient-coffee flex items-center justify-center shrink-0">
+                  <Coffee className="w-4 h-4 text-accent" />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-display font-bold text-sm leading-tight">QuickWaiterz</div>
+                  <div className="text-xs text-muted-foreground truncate leading-tight">{business.name}</div>
+                </div>
+              </div>
+              <div className="flex-1 hidden lg:block" />
+              <a
+                href={`/${business.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="View public page"
+                className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </a>
+              <NotificationBell />
+              <button
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
-            <div className="flex-1 hidden lg:block" />
-            <NotificationBell />
+            <nav className="lg:hidden flex gap-1.5 overflow-x-auto px-4 pb-3 no-scrollbar" aria-label="Dashboard sections">
+              {NAV.map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => setTab(n.id)}
+                  className={cn(
+                    "shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-medium border transition",
+                    tab === n.id
+                      ? "bg-primary text-primary-foreground border-primary shadow-soft"
+                      : "bg-background text-muted-foreground border-border hover:text-foreground"
+                  )}
+                >
+                  <n.icon className="w-4 h-4" />
+                  {n.label}
+                  {n.id === "orders" && liveCount > 0 && (
+                    <span className="ml-0.5 min-w-5 h-5 px-1.5 rounded-full bg-accent text-accent-foreground text-xs flex items-center justify-center">
+                      {liveCount}
+                    </span>
+                  )}
+                </button>
+              ))}
+              {isAdmin && (
+                <a href="/admin" className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-medium border border-border text-muted-foreground">
+                  <ShieldCheck className="w-4 h-4" /> Admin
+                </a>
+              )}
+            </nav>
           </div>
 
-          <div className="p-6 lg:p-10 max-w-7xl mx-auto">
-            {limits?.isLocked && (
-              <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4">
-                <TriangleAlert className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+          <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto">
+            {limits?.isPending ? (
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
+                <Clock className="hidden sm:block w-5 h-5 text-accent shrink-0" />
                 <div className="flex-1">
-                  <div className="font-semibold text-destructive">Trial expired — upgrade to continue</div>
+                  <div className="font-semibold">Your account is awaiting activation</div>
                   <p className="text-sm text-muted-foreground mt-0.5">
-                    Your dashboard and past orders are still here, but customers can't place new online orders until you upgrade.
+                    Go ahead and set up your menu and tables. Customers can start ordering as soon as our team activates your account.
                   </p>
                 </div>
-                <a href="/pricing" target="_blank" rel="noreferrer">
-                  <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground shrink-0">
-                    View plans
+                <a href={whatsappLink(`Hi! Please activate my QuickWaiterz account: ${business.name} (/${business.slug})`)} target="_blank" rel="noreferrer">
+                  <Button size="sm" className="w-full sm:w-auto bg-primary hover:bg-primary-hover text-primary-foreground shrink-0">
+                    Message us on WhatsApp
+                  </Button>
+                </a>
+              </div>
+            ) : limits?.isLocked && (
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4">
+                <TriangleAlert className="hidden sm:block w-5 h-5 text-destructive shrink-0" />
+                <div className="flex-1">
+                  <div className="font-semibold text-destructive">Online ordering is paused</div>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Your dashboard and past orders are still here, but customers can't place new online orders right now. Contact us to reactivate.
+                  </p>
+                </div>
+                <a href={whatsappLink(`Hi! Please reactivate my QuickWaiterz account: ${business.name} (/${business.slug})`)} target="_blank" rel="noreferrer">
+                  <Button size="sm" className="w-full sm:w-auto bg-primary hover:bg-primary-hover text-primary-foreground shrink-0">
+                    Contact us
                   </Button>
                 </a>
               </div>
@@ -465,7 +523,7 @@ function MenuManager({ business }: { business: Business }) {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [showItem, setShowItem] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null);
-  const [form, setForm] = useState({ name: "", description: "", price: "", category_id: "", is_featured: false, image_url: "" });
+  const [form, setForm] = useState({ name: "", description: "", price: "", original_price: "", category_id: "", is_featured: false, is_deal: false, image_url: "" });
   const [newCat, setNewCat] = useState("");
   const [showScan, setShowScan] = useState(false);
 
@@ -481,14 +539,14 @@ function MenuManager({ business }: { business: Business }) {
 
   const openNew = () => {
     setEditing(null);
-    setForm({ name: "", description: "", price: "", category_id: categories[0]?.id ?? "", is_featured: false, image_url: "" });
+    setForm({ name: "", description: "", price: "", original_price: "", category_id: categories[0]?.id ?? "", is_featured: false, is_deal: false, image_url: "" });
     setShowItem(true);
   };
   const openEdit = (it: MenuItem) => {
     setEditing(it);
     setForm({
       name: it.name, description: it.description ?? "", price: String(it.price),
-      category_id: it.category_id ?? "", is_featured: it.is_featured, image_url: it.image_url ?? "",
+      category_id: it.category_id ?? "", is_featured: it.is_featured, is_deal: it.is_deal, original_price: it.original_price ? String(it.original_price) : "", image_url: it.image_url ?? "",
     });
     setShowItem(true);
   };
@@ -496,10 +554,13 @@ function MenuManager({ business }: { business: Business }) {
   const saveItem = async () => {
     const parsed = menuItemFormSchema.safeParse(form);
     if (!parsed.success) return toast.error(firstZodError(parsed));
+    if (form.is_deal && (!form.original_price || Number(form.original_price) <= Number(form.price))) return toast.error("Original price must be higher than the deal price");
     const payload = {
       business_id: business.id, name: form.name, description: form.description || null,
       price: Number(form.price), category_id: form.category_id || null,
       is_featured: form.is_featured, image_url: form.image_url || null,
+      is_deal: form.is_deal,
+      original_price: form.is_deal && form.original_price ? Number(form.original_price) : null,
     };
     const { error } = editing
       ? await supabase.from("menu_items").update(payload).eq("id", editing.id)
@@ -537,7 +598,7 @@ function MenuManager({ business }: { business: Business }) {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowScan(true)}><ScanLine className="w-4 h-4 mr-1" /> Scan Menu</Button>
-          <Button onClick={openNew} className="bg-primary text-primary-foreground"><Plus className="w-4 h-4 mr-1" /> Add Item</Button>
+          <Button onClick={openNew} className="bg-primary text-primary-foreground"><Plus className="w-4 h-4 mr-1" /> Add Item / Deal</Button>
         </div>
       </div>
 
@@ -573,7 +634,8 @@ function MenuManager({ business }: { business: Business }) {
                     {it.is_featured && <Badge className="bg-accent text-accent-foreground text-xs">★</Badge>}
                   </div>
                   {it.description && <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{it.description}</p>}
-                  <div className="font-mono font-bold text-lg mb-3">PKR {Number(it.price).toLocaleString()}</div>
+                  {it.is_deal && <Badge className="mb-2">Deal</Badge>}
+                  <div className="font-mono font-bold text-lg mb-3">PKR {Number(it.price).toLocaleString()} {it.original_price && <span className="ml-2 text-sm line-through text-muted-foreground">PKR {Number(it.original_price).toLocaleString()}</span>}</div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Switch checked={it.is_available} onCheckedChange={() => toggleAvail(it)} />
@@ -636,6 +698,8 @@ function MenuManager({ business }: { business: Business }) {
                 </Select>
               </div>
             </div>
+            <div className="flex items-center gap-3"><Switch checked={form.is_deal} onCheckedChange={(c) => setForm({ ...form, is_deal: c })} /> <span className="text-sm">Show as a deal in menu slider</span></div>
+            {form.is_deal && <div><Label>Original price (PKR)</Label><Input type="number" min={Number(form.price) + 1} value={form.original_price} onChange={(e) => setForm({ ...form, original_price: e.target.value })} placeholder="Price before discount" /></div>}
             <div>
               <Label>Photo</Label>
               <div className="mt-1.5">
@@ -771,10 +835,10 @@ function QrManager({ business, limits, usage }: { business: Business; limits: Pl
         <div className="mb-6 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4">
           <TriangleAlert className="w-5 h-5 text-accent shrink-0" />
           <div className="flex-1 text-sm">
-            Your plan allows up to <strong>{limits?.maxTables}</strong> tables. Upgrade to add more.
+            Your plan allows up to <strong>{limits?.maxTables}</strong> tables. Contact us to add more.
           </div>
-          <a href="/pricing" target="_blank" rel="noreferrer">
-            <Button size="sm" variant="outline">View plans</Button>
+          <a href={whatsappLink("Hi! I need more tables on my QuickWaiterz plan.")} target="_blank" rel="noreferrer">
+            <Button size="sm" variant="outline">Contact us</Button>
           </a>
         </div>
       )}
@@ -1013,10 +1077,10 @@ function Analytics({ business, limits }: { business: Business; limits: PlanLimit
         <div className="mt-6 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4 max-w-lg">
           <TriangleAlert className="w-5 h-5 text-accent shrink-0" />
           <div className="flex-1 text-sm">
-            Upgrade for full analytics — revenue, daily trends, peak hours and top-selling items.
+            Full analytics — revenue, daily trends, peak hours and top-selling items — come with the full plan.
           </div>
-          <a href="/pricing" target="_blank" rel="noreferrer">
-            <Button size="sm" variant="outline">View plans</Button>
+          <a href={whatsappLink("Hi! I'd like full analytics on my QuickWaiterz plan.")} target="_blank" rel="noreferrer">
+            <Button size="sm" variant="outline">Contact us</Button>
           </a>
         </div>
       </div>
@@ -1283,7 +1347,11 @@ function SettingsPanel({ business, onUpdate }: { business: Business; onUpdate: (
       setDeletingAccount(false);
     }
   };
-  const subscriptionStatusLabel = limits?.status === "trialing" ? "Trial" : limits?.status?.replace(/_/g, " ") ?? "Unavailable";
+  const subscriptionStatusLabel =
+    limits?.status === "pending" ? "Awaiting activation"
+    : limits?.isLocked ? "Paused"
+    : limits?.status === "trialing" || limits?.status === "active" ? "Active"
+    : limits?.status?.replace(/_/g, " ") ?? "Unavailable";
 
   return (
     <div className="max-w-2xl">
@@ -1327,12 +1395,6 @@ function SettingsPanel({ business, onUpdate }: { business: Business; onUpdate: (
             <dt className="text-sm text-muted-foreground">Plan status</dt>
             <dd className="text-sm font-medium capitalize">{subscriptionLoading ? "Loading…" : subscriptionStatusLabel}</dd>
           </div>
-          {limits?.planType === "trial" && limits.trialEndsAt && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <dt className="text-sm text-muted-foreground">Trial ends</dt>
-              <dd className="text-sm font-medium">{format(new Date(limits.trialEndsAt), "MMM d, yyyy")}</dd>
-            </div>
-          )}
         </dl>
       </CardContent></Card>
 
