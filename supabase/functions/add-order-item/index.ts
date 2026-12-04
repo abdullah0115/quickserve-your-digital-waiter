@@ -32,8 +32,6 @@ const addItemSchema = z.object({
   quantity: z.number().int().min(1).max(50),
   added_by_name: z.string().trim().min(1, "added_by_name is required").max(100),
   notes: z.string().trim().max(200).optional(),
-  // Smart Table Security — see create-order.
-  table_session_token: z.string().trim().min(32).max(128).optional(),
 });
 
 function respond(body: unknown, status = 200) {
@@ -99,7 +97,6 @@ Deno.serve(async (req) => {
       p_quantity: body.quantity,
       p_added_by_name: body.added_by_name,
       p_notes: body.notes ?? null,
-      p_table_session_token: body.table_session_token ?? null,
     });
     if (error) {
       return respond({ error: error.message });

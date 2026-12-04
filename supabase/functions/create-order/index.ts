@@ -39,10 +39,6 @@ const createOrderSchema = z.object({
   qr_code_id: z.string().uuid().optional(),
   order_type: z.enum(["dine_in", "takeaway"]),
   notes: z.string().trim().max(300).optional(),
-  // Smart Table Security: the session token verify-table-pin returned
-  // after the customer entered the table PIN. Only required (checked
-  // inside create_order_with_items) when the business has the PIN on.
-  table_session_token: z.string().trim().min(32).max(128).optional(),
 });
 
 function respond(body: unknown, status = 200) {
@@ -116,7 +112,6 @@ Deno.serve(async (req) => {
       p_qr_code_id: body.qr_code_id ?? null,
       p_order_type: body.order_type,
       p_notes: body.notes ?? null,
-      p_table_session_token: body.table_session_token ?? null,
     });
     if (error) {
       return respond({ error: error.message });

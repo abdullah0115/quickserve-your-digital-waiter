@@ -102,7 +102,6 @@ export type Database = {
           owner_id: string
           phone: string | null
           slug: string
-          table_pin_required: boolean
           tagline: string | null
           theme_color: string
           theme_preset: string
@@ -126,7 +125,6 @@ export type Database = {
           owner_id: string
           phone?: string | null
           slug: string
-          table_pin_required?: boolean
           tagline?: string | null
           theme_color?: string
           theme_preset?: string
@@ -150,7 +148,6 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           slug?: string
-          table_pin_required?: boolean
           tagline?: string | null
           theme_color?: string
           theme_preset?: string
@@ -666,63 +663,6 @@ export type Database = {
           },
         ]
       }
-      table_sessions: {
-        Row: {
-          access_token: string
-          activated_at: string
-          activated_by: string | null
-          business_id: string
-          closed_at: string | null
-          expires_at: string
-          failed_attempts: number
-          id: string
-          pin: string
-          qr_code_id: string
-          status: string
-        }
-        Insert: {
-          access_token: string
-          activated_at?: string
-          activated_by?: string | null
-          business_id: string
-          closed_at?: string | null
-          expires_at: string
-          failed_attempts?: number
-          id?: string
-          pin: string
-          qr_code_id: string
-          status?: string
-        }
-        Update: {
-          access_token?: string
-          activated_at?: string
-          activated_by?: string | null
-          business_id?: string
-          closed_at?: string | null
-          expires_at?: string
-          failed_attempts?: number
-          id?: string
-          pin?: string
-          qr_code_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "table_sessions_business_id_fkey"
-            columns: ["business_id"]
-            isOneToOne: false
-            referencedRelation: "businesses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "table_sessions_qr_code_id_fkey"
-            columns: ["qr_code_id"]
-            isOneToOne: false
-            referencedRelation: "qr_codes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       user_roles: {
         Row: {
           business_id: string | null
@@ -768,7 +708,6 @@ export type Database = {
           p_notes?: string
           p_order_id: string
           p_quantity: number
-          p_table_session_token?: string
         }
         Returns: {
           item_id: string
@@ -807,14 +746,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      activate_table_session: {
-        Args: { p_qr_code_id: string }
-        Returns: {
-          expires_at: string
-          pin: string
-          session_id: string
-        }[]
-      }
       check_rate_limit: {
         Args: {
           p_bucket_key: string
@@ -822,10 +753,6 @@ export type Database = {
           p_window_seconds: number
         }
         Returns: boolean
-      }
-      close_table_session: {
-        Args: { p_qr_code_id: string }
-        Returns: undefined
       }
       create_order_with_items: {
         Args: {
@@ -836,7 +763,6 @@ export type Database = {
           p_notes: string
           p_order_type: Database["public"]["Enums"]["order_type"]
           p_qr_code_id: string
-          p_table_session_token?: string
         }
         Returns: {
           id: string
@@ -844,9 +770,8 @@ export type Database = {
           total_amount: number
         }[]
       }
-      generate_table_pin: { Args: never; Returns: string }
       get_active_order_for_table: {
-        Args: { p_qr_code_id: string; p_table_session_token?: string }
+        Args: { p_qr_code_id: string }
         Returns: {
           business_id: string
           id: string
@@ -917,14 +842,6 @@ export type Database = {
           scans_used: number
         }[]
       }
-      get_table_access: {
-        Args: { p_qr_code_id: string; p_table_session_token?: string }
-        Returns: {
-          pin_required: boolean
-          session_active: boolean
-          token_valid: boolean
-        }[]
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -945,20 +862,6 @@ export type Database = {
           id: string
           is_active: boolean
           table_number: string
-        }[]
-      }
-      table_session_open: { Args: { p_qr_code_id: string }; Returns: boolean }
-      table_session_token_valid: {
-        Args: { p_qr_code_id: string; p_token: string }
-        Returns: boolean
-      }
-      verify_table_pin: {
-        Args: { p_pin: string; p_qr_code_id: string }
-        Returns: {
-          access_token: string
-          error: string
-          expires_at: string
-          ok: boolean
         }[]
       }
     }

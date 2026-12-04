@@ -49,9 +49,6 @@ export const checkoutFormSchema = z.object({
   notes: z.string().trim().max(300, "Notes are too long"),
 });
 
-// Smart Table Security PIN. Mirrored in supabase/functions/verify-table-pin.
-export const tablePinSchema = z.string().trim().regex(/^\d{4}$/, "Table PIN must be 4 digits");
-
 export function firstZodError(result: { success: boolean; error?: z.ZodError }): string {
   if (result.success || !result.error) return "";
   return result.error.issues[0]?.message ?? "Invalid input";
