@@ -9,6 +9,7 @@ Main features:
 - Multi-person ordering at the same table (a second phone auto-detects and adds to the existing order instead of blocking)
 - Live order tracking for customers (auto-polling status page, no manual refresh needed)
 - Owner Dashboard: menu management (with AI photo-scan import via Groq), QR code generation/print/regenerate, live orders KDS, Analytics (date-range picker, top items, peak hours, category breakdown, CSV export), Settings/branding, staff notification alerts
+- **Smart Table Security** (opt-in per business): staff activate a table → 4-digit PIN; customers must enter it before ordering, so a photo of the QR alone can't place orders (Dashboard → Table Security)
 - Per-business selectable **menu theme presets** (`warm_classic` / `modern_minimal` / `bold_dark`)
 - Subscription plans (trial + paid, Paddle billing) with plan-gated feature limits (table count, daily orders, analytics depth, menu-scan quota)
 - Offline-first customer ordering (IndexedDB queue) for flaky cafe wifi
@@ -21,7 +22,7 @@ Main features:
 - **State/data**: TanStack React Query, Zustand (`src/store/cart.ts`), Dexie (IndexedDB, offline)
 - **Forms/validation**: react-hook-form + zod (validation schemas mirrored in edge functions, since Deno can't import from `src/`)
 - **Backend**: Supabase — Postgres, Auth, Storage, Realtime, Edge Functions (Deno)
-- **Edge Functions**: `create-order`, `add-order-item`, `scan-menu` — zod-validated, service-role only
+- **Edge Functions**: `create-order`, `add-order-item`, `verify-table-pin`, `scan-menu` — zod-validated, service-role only
 - **PWA**: `vite-plugin-pwa` + Workbox
 - **Other**: date-fns, qrcode.react, jspdf (QR print sheets), uuid, recharts, html-to-image
 - **Package manager**: npm (`package-lock.json` is authoritative — `bun.lockb` is a dead leftover, see §6)
@@ -66,6 +67,7 @@ scripts/prerender.mjs  Post-build static prerender (meta tags/sitemap for Home &
   - Rate limiting: shared `check_rate_limit(bucket_key, max, window)` Postgres helper + `rate_limit_hits` table, layered per-entity (inside RPCs) and per-IP (inside edge functions, via `x-forwarded-for` — verified not client-spoofable on this Supabase project).
   - Every change should be evaluated for security impact and called out explicitly (standing preference).
 - **Theme system**: `THEME_PRESETS` in `src/lib/theme.ts` is the single source of truth; components read only `var(--theme-*)` CSS custom properties (set inline on a wrapper in `Menu.tsx`) and never hardcode preset-specific logic. Adding a 4th preset = one new config entry, no component changes.
+- **Smart Table Security**: `table_sessions` (one active per QR, 4h expiry) holds the PIN + an access token. `verify-table-pin` swaps a correct PIN for the token (10 wrong PINs per session → locked until staff issue a new PIN); `create_order_with_items` / `add_order_item` / `get_active_order_for_table` require the token when `businesses.table_pin_required` is on. The `access_token` column is never granted to client roles. Server errors for this all contain "table PIN" — `Menu.tsx` keys off that phrase to reopen the PIN prompt.
 - **Offline-first ordering**: `useOfflineOrderQueue`/`useOfflineSync`/`useOfflineMenu` cache the menu and queue orders in IndexedDB when the connection drops.
 - **No automated test suite** — changes are verified via typecheck + build + manual/Playwright smoke checks against the real Supabase project, not unit/integration tests.
 

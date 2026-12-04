@@ -8,6 +8,7 @@ import {
   incrementSyncAttempts,
   deletePendingOrder,
 } from "@/lib/db";
+import { isTablePinError } from "@/lib/tableSession";
 
 const RETRY_INTERVAL_MS = 8000;
 // After this long without a successful sync, stop retrying automatically —
@@ -20,6 +21,7 @@ export interface QueueOrderInput {
   businessId: string;
   businessSlug: string;
   qrCodeId: string | null;
+  tableSessionToken?: string | null;
   customerName: string;
   customerPhone?: string;
   items: Array<{ menuItemId: string; name: string; price: number; quantity: number; notes?: string }>;
@@ -34,6 +36,11 @@ interface Callbacks {
   // just surfaced here after the fact instead of immediately.
   onConflict: () => void;
   onExpired: () => void;
+  // The table session behind the queued order was closed or re-issued by
+  // staff before it could sync (Smart Table Security). The order is
+  // dropped from the queue and handed back so the caller can restore the
+  // cart and ask for the PIN again.
+  onPinRejected: (order: PendingOrder) => void;
 }
 
 // Queues an order locally (IndexedDB, via src/lib/db.ts) when a real submit
@@ -75,6 +82,7 @@ export function useOfflineOrderQueue(businessSlug: string | undefined, callbacks
           customer_phone: order.customerPhone || undefined,
           items: order.items.map((i) => ({ menu_item_id: i.menuItemId, quantity: i.quantity, notes: i.notes })),
           qr_code_id: order.qrCodeId || undefined,
+          table_session_token: order.tableSessionToken || undefined,
           order_type: order.orderType,
           notes: order.notes || undefined,
         },
@@ -92,6 +100,14 @@ export function useOfflineOrderQueue(businessSlug: string | undefined, callbacks
         await deletePendingOrder(order.localId);
         setPendingOrder(null);
         callbacksRef.current.onConflict();
+        return;
+      }
+      // Business-rule rejection: retrying with the same token would fail
+      // the same way every time until the queue expires.
+      if (isTablePinError(msg)) {
+        await deletePendingOrder(order.localId);
+        setPendingOrder(null);
+        callbacksRef.current.onPinRejected(order);
         return;
       }
       // Still unreachable (offline, server hiccup, etc.) — leave it queued
@@ -126,6 +142,7 @@ export function useOfflineOrderQueue(businessSlug: string | undefined, callbacks
       businessId: input.businessId,
       businessSlug: input.businessSlug,
       qrCodeId: input.qrCodeId,
+      tableSessionToken: input.tableSessionToken ?? null,
       customerName: input.customerName,
       customerPhone: input.customerPhone,
       items: input.items,

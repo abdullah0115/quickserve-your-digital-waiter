@@ -12,6 +12,10 @@ export interface PendingOrder {
   businessId: string
   businessSlug: string
   qrCodeId: string | null
+  // Smart Table Security session token (from verify-table-pin), sent with
+  // the order on sync. Optional: absent for takeaway and for businesses
+  // without the table PIN, and for orders queued before this field existed.
+  tableSessionToken?: string | null
   customerName: string
   customerPhone?: string
   items: Array<{ menuItemId: string; name: string; price: number; quantity: number; notes?: string }>

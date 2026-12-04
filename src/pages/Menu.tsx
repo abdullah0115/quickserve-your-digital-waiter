@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ShoppingCart, ClipboardList, Search, Plus, Minus, Trash2, UtensilsCrossed, Loader2, Check, WifiOff, X } from "lucide-react";
+import { ArrowLeft, ShoppingCart, ClipboardList, Search, Plus, Minus, Trash2, UtensilsCrossed, Loader2, Check, WifiOff, X, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +23,9 @@ import { useOfflineOrderQueue } from "@/hooks/useOfflineOrderQueue";
 import { useOfflineMenu, type Item } from "@/hooks/useOfflineMenu";
 import { THEME_PRESETS, themeCssVars, type ThemePresetKey } from "@/lib/theme";
 import { MenuItemCard } from "@/components/menu/MenuItemCard";
+import { TablePinDialog } from "@/components/menu/TablePinDialog";
+import { getTableSessionToken, saveTableSessionToken, clearTableSessionToken, isTablePinError } from "@/lib/tableSession";
+import type { PendingOrder } from "@/lib/db";
 
 export default function Menu() {
   const { slug } = useParams();
@@ -42,6 +45,12 @@ export default function Menu() {
   // the cart into "add to order" mode instead of "place order" so 2-3
   // people scanning the same QR can each contribute to one shared order.
   const [existingOrder, setExistingOrder] = useState<{ id: string; token_number: number } | null>(null);
+  // Smart Table Security. tableAccess === null means "unknown" (no QR, or
+  // the lookup failed e.g. offline): the UI then doesn't ask for a PIN and
+  // leaves enforcement to the server, which always checks regardless.
+  const [tableAccess, setTableAccess] = useState<{ pinRequired: boolean; sessionActive: boolean } | null>(null);
+  const [tableToken, setTableToken] = useState<string | null>(null);
+  const [pinDialogOpen, setPinDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedCat, setSelectedCat] = useState("all");
   const [cartOpen, setCartOpen] = useState(false);
@@ -85,6 +94,56 @@ export default function Menu() {
       });
   }, [business, qrParam]);
 
+  const refreshTableAccess = useCallback(async () => {
+    if (!qrCodeId) { setTableAccess(null); setTableToken(null); return; }
+    const stored = getTableSessionToken(qrCodeId);
+    const { data, error } = await supabase
+      .rpc("get_table_access", { p_qr_code_id: qrCodeId, p_table_session_token: stored ?? undefined })
+      .maybeSingle();
+    if (error || !data) {
+      setTableAccess(null);
+      setTableToken(stored);
+      return;
+    }
+    setTableAccess({ pinRequired: data.pin_required, sessionActive: data.session_active });
+    if (data.token_valid) {
+      setTableToken(stored);
+    } else {
+      // Staff closed the table or issued a new PIN since this phone verified.
+      if (stored) clearTableSessionToken(qrCodeId);
+      setTableToken(null);
+    }
+  }, [qrCodeId]);
+
+  useEffect(() => { refreshTableAccess(); }, [refreshTableAccess]);
+
+  const needsPin = !!qrCodeId && !!tableAccess?.pinRequired && !tableToken;
+
+  const handleTableVerified = (token: string, expiresAt: string) => {
+    if (!qrCodeId) return;
+    saveTableSessionToken(qrCodeId, token, expiresAt);
+    setTableToken(token);
+    setTableAccess((prev) => (prev ? { ...prev, sessionActive: true } : prev));
+    setPinDialogOpen(false);
+    toast.success("Table verified — you can order now.");
+    if (useCart.getState().items.length > 0) setCartOpen(true);
+  };
+
+  // The cart sheet closes first so two modals never stack; it reopens
+  // after a successful verification (above).
+  const openPinDialog = useCallback(() => {
+    setCartOpen(false);
+    setPinDialogOpen(true);
+  }, []);
+
+  // Server said the token is missing/stale: forget it and ask again.
+  const handlePinRejected = useCallback(() => {
+    if (qrCodeId) clearTableSessionToken(qrCodeId);
+    setTableToken(null);
+    refreshTableAccess();
+    openPinDialog();
+  }, [qrCodeId, refreshTableAccess, openPinDialog]);
+
   // A second (or third) phone scanning the same QR should join the table's
   // existing order instead of being blocked by the one-order-per-table
   // rule — auto-detected, no extra tap needed. Only pending/preparing
@@ -92,15 +151,17 @@ export default function Menu() {
   // normal one-order-per-table check if someone tries to place a new one.
   const checkExistingOrder = useCallback(async () => {
     if (!qrCodeId) { setExistingOrder(null); return; }
+    // With the table PIN on, the server only reveals the table's order to
+    // a verified phone, so this re-runs once tableToken is set.
     const { data } = await supabase
-      .rpc("get_active_order_for_table", { p_qr_code_id: qrCodeId })
+      .rpc("get_active_order_for_table", { p_qr_code_id: qrCodeId, p_table_session_token: tableToken ?? undefined })
       .maybeSingle();
     if (data && (data.status === "pending" || data.status === "preparing")) {
       setExistingOrder({ id: data.id, token_number: data.token_number });
     } else {
       setExistingOrder(null);
     }
-  }, [qrCodeId]);
+  }, [qrCodeId, tableToken]);
 
   useEffect(() => { checkExistingOrder(); }, [checkExistingOrder]);
 
@@ -116,6 +177,15 @@ export default function Menu() {
     },
     onExpired: () => {
       toast.error("Couldn't send your order — please check your connection and try again.");
+    },
+    onPinRejected: (order: PendingOrder) => {
+      // Put the items back so the customer doesn't have to rebuild the cart.
+      for (const it of order.items) {
+        cart.addItem(order.businessId, { id: it.menuItemId, name: it.name, price: it.price });
+        if (it.quantity > 1) cart.updateQuantity(it.menuItemId, it.quantity - 1);
+      }
+      toast.error("Your table PIN changed before the order could be sent — please enter the new PIN and order again.");
+      handlePinRejected();
     },
   });
 
@@ -148,6 +218,7 @@ export default function Menu() {
     if (pendingOrder) return toast.error("You already have an order waiting to send — cancel it first to start a new one.");
     const parsed = checkoutFormSchema.safeParse(checkout);
     if (!parsed.success) return toast.error(firstZodError(parsed));
+    if (needsPin) { openPinDialog(); return; }
     setPlacing(true);
     try {
       // Prices/total are never sent from here — the create-order function
@@ -160,6 +231,7 @@ export default function Menu() {
           customer_phone: checkout.phone || undefined,
           items: cart.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity })),
           qr_code_id: qrCodeId || undefined,
+          table_session_token: tableToken || undefined,
           order_type: orderType,
           notes: checkout.notes || undefined,
         },
@@ -185,6 +257,7 @@ export default function Menu() {
           businessId: business.id,
           businessSlug: slug!,
           qrCodeId,
+          tableSessionToken: tableToken,
           customerName: checkout.name,
           customerPhone: checkout.phone || undefined,
           items: cart.items.map((i) => ({ menuItemId: i.id, name: i.name, price: i.price, quantity: i.quantity })),
@@ -203,6 +276,9 @@ export default function Menu() {
       if (msg.toLowerCase().includes("already has an active order")) {
         await checkExistingOrder();
         toast.info("Someone else just started an order for this table — add your items to it below.");
+      } else if (isTablePinError(msg)) {
+        toast.error(msg);
+        handlePinRejected();
       } else {
         toast.error(msg);
       }
@@ -214,6 +290,7 @@ export default function Menu() {
     if (pendingOrder) return toast.error("You already have an order waiting to send — cancel it first to start a new one.");
     const parsed = checkoutFormSchema.safeParse(checkout);
     if (!parsed.success) return toast.error(firstZodError(parsed));
+    if (needsPin) { openPinDialog(); return; }
     setPlacing(true);
     try {
       const results = await Promise.allSettled(
@@ -226,6 +303,7 @@ export default function Menu() {
               quantity: it.quantity,
               added_by_name: checkout.name,
               notes: checkout.notes || undefined,
+              table_session_token: tableToken || undefined,
             },
           });
           if (error) throw error;
@@ -233,6 +311,13 @@ export default function Menu() {
           return data.data as { item_name: string; item_quantity: number };
         }),
       );
+
+      const pinRejected = results.some((r) => r.status === "rejected" && r.reason instanceof Error && isTablePinError(r.reason.message));
+      if (pinRejected) {
+        toast.error("Please enter the table PIN from staff to add to this order.");
+        handlePinRejected();
+        return;
+      }
 
       let anySuccess = false;
       results.forEach((r, i) => {
@@ -345,6 +430,24 @@ export default function Menu() {
               </div>
             </div>
           )}
+          {needsPin && (
+            <div className="bg-primary text-primary-foreground">
+              <div className="container mx-auto px-4 py-2 flex items-center justify-between gap-3 text-sm">
+                <span className="font-medium inline-flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5" />
+                  {tableAccess?.sessionActive ? "Enter your table PIN to order" : "Ask staff to activate your table to order"}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-primary-foreground hover:bg-primary-foreground/10"
+                  onClick={openPinDialog}
+                >
+                  {tableAccess?.sessionActive ? "Enter PIN" : "Details"}
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="container mx-auto px-4 h-16 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Button size="icon" variant="ghost" style={{ color: "var(--theme-text)" }} onClick={() => navigate(`/${slug}`)}><ArrowLeft className="w-5 h-5" /></Button>
@@ -442,9 +545,11 @@ export default function Menu() {
                     <div className="flex justify-between text-lg font-semibold py-2">
                       <span>Total</span><span className="font-mono">PKR {cartTotal.toLocaleString()}</span>
                     </div>
-                    <Button onClick={existingOrder ? addToOrder : placeOrder} disabled={placing || !!pendingOrder} size="lg" className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground">
+                    <Button onClick={needsPin ? openPinDialog : existingOrder ? addToOrder : placeOrder} disabled={placing || !!pendingOrder} size="lg" className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground">
                       {placing ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : needsPin ? (
+                        <><Lock className="mr-2 w-4 h-4" /> Enter table PIN to order</>
                       ) : existingOrder ? (
                         <>Add to Order #{existingOrder.token_number} <Check className="ml-2 w-4 h-4" /></>
                       ) : (
@@ -561,6 +666,17 @@ export default function Menu() {
           )}
         </AnimatePresence>
       </div>
+      {qrCodeId && (
+        <TablePinDialog
+          open={pinDialogOpen}
+          onOpenChange={setPinDialogOpen}
+          qrCodeId={qrCodeId}
+          tableNumber={tableNumber}
+          sessionActive={!!tableAccess?.sessionActive}
+          onVerified={handleTableVerified}
+          onRecheck={refreshTableAccess}
+        />
+      )}
     </>
   );
 }

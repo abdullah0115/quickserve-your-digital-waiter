@@ -5,7 +5,7 @@ import {
   Coffee, LayoutDashboard, UtensilsCrossed, ClipboardList, QrCode as QrIcon,
   BarChart3, Settings, LogOut, Plus, Loader2, ChefHat, Bell, CheckCircle, Clock,
   Trash2, ExternalLink, Eye, Monitor, TrendingUp, TrendingDown, ShieldCheck, Printer, ScanLine, TriangleAlert, RefreshCw,
-  Download, ReceiptText,
+  Download, ReceiptText, KeyRound,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { QrPrintDialog } from "@/components/qr-print/QrPrintDialog";
@@ -39,6 +39,7 @@ import { deleteMenuImage } from "@/lib/uploadMenuImage";
 import { ThemePresetPicker } from "@/components/menu/ThemePresetPicker";
 import type { ThemePresetKey } from "@/lib/theme";
 import { OrderBillDialog } from "@/components/billing/OrderBillDialog";
+import { TableSecurityPanel } from "@/components/table-security/TableSecurityPanel";
 
 interface Business { id: string; name: string; slug: string; }
 interface Category { id: string; name: string; display_order: number; }
@@ -57,6 +58,7 @@ interface QrCode { id: string; table_number: string; label: string; is_active: b
 const NAV = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "orders", label: "Live Orders", icon: ClipboardList },
+  { id: "tables", label: "Table Security", icon: KeyRound },
   { id: "billing", label: "Billing", icon: ReceiptText },
   { id: "menu", label: "Menu", icon: UtensilsCrossed },
   { id: "qr", label: "QR Codes", icon: QrIcon },
@@ -210,6 +212,7 @@ export default function Dashboard() {
             )}
             {tab === "overview" && <Overview business={business} />}
             {tab === "orders" && <OrdersKDS business={business} />}
+            {tab === "tables" && <TableSecurityPanel business={business} />}
             {tab === "billing" && <BillingPanel business={business} />}
             {tab === "menu" && <MenuManager business={business} />}
             {tab === "qr" && <QrManager business={business} limits={limits} usage={planUsage} />}
@@ -763,6 +766,7 @@ function QrManager({ business, limits, usage }: { business: Business; limits: Pl
               <li>The table is verified on our server every time an order is placed, never trusted from the customer's browser.</li>
               <li>Only one active order is allowed per table at a time, so two customers can't order for the same table simultaneously.</li>
               <li>A table's link doesn't expire on its own, so if one ever gets saved or forwarded somewhere it shouldn't, hit <span className="inline-flex items-center gap-0.5 text-foreground font-medium">Regenerate <RefreshCw className="w-3 h-3" /></span> on that table — the old link stops working immediately and you print a fresh one.</li>
+              <li>For the strongest protection, turn on <span className="text-foreground font-medium">Table Security</span>: customers also need a 4-digit PIN from staff, so a photo of the QR code alone can't place an order.</li>
             </ul>
           </div>
         </div>
