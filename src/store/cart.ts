@@ -8,6 +8,7 @@ export interface CartItem {
   quantity: number;
   image_url?: string | null;
   notes?: string;
+  dealContents?: string;
 }
 
 interface CartState {

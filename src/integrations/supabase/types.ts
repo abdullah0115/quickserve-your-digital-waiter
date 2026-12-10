@@ -207,6 +207,8 @@ export type Database = {
       }
       menu_items: {
         Row: {
+          is_deal: boolean
+          deal_items: Json
           business_id: string
           category_id: string | null
           created_at: string
@@ -224,6 +226,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          is_deal?: boolean
+          deal_items?: Json
           business_id: string
           category_id?: string | null
           created_at?: string
@@ -241,6 +245,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          is_deal?: boolean
+          deal_items?: Json
           business_id?: string
           category_id?: string | null
           created_at?: string
