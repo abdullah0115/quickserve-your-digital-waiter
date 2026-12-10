@@ -20,6 +20,17 @@ interface Props {
 }
 const emptyForm = { name: "", description: "", price: "", image_url: "", available: true };
 
+function dealErrorMessage(error: unknown, fallback: string) {
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") {
+    const code = "code" in error ? error.code : undefined;
+    if ((code === "42703" || code === "PGRST204") && /is_deal|deal_items/.test(error.message)) {
+      return "Deals setup is not complete yet. Please contact support to enable saving deals.";
+    }
+    return error.message;
+  }
+  return fallback;
+}
+
 export function DealsManager({ businessId, items, onChanged }: Props) {
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
   const [form, setForm] = useState(emptyForm);
@@ -118,9 +129,7 @@ export function DealsManager({ businessId, items, onChanged }: Props) {
       toast.success(editing ? "Deal updated" : "Deal added");
       await onChanged();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Could not save this deal. Please try again.",
-      );
+      toast.error(dealErrorMessage(error, "Could not save this deal. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -136,8 +145,8 @@ export function DealsManager({ businessId, items, onChanged }: Props) {
         .eq("business_id", businessId);
       if (error) throw error;
       await onChanged();
-    } catch {
-      toast.error("Could not update availability. Please try again.");
+    } catch (error) {
+      toast.error(dealErrorMessage(error, "Could not update availability. Please try again."));
     } finally {
       setBusyId(null);
     }
@@ -157,8 +166,8 @@ export function DealsManager({ businessId, items, onChanged }: Props) {
       if (editing === deal.id) setEditing(undefined);
       await onChanged();
       toast.success("Deal deleted");
-    } catch {
-      toast.error("Could not delete this deal. Please try again.");
+    } catch (error) {
+      toast.error(dealErrorMessage(error, "Could not delete this deal. Please try again."));
     } finally {
       setBusyId(null);
     }

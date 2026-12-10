@@ -207,17 +207,17 @@ export type Database = {
       }
       menu_items: {
         Row: {
-          is_deal: boolean
-          deal_items: Json
           business_id: string
           category_id: string | null
           created_at: string
+          deal_items: NonNullable<Json>
           description: string | null
           description_urdu: string | null
           display_order: number
           id: string
           image_url: string | null
           is_available: boolean
+          is_deal: boolean
           is_featured: boolean
           name: string
           name_urdu: string | null
@@ -225,18 +225,19 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          is_deal?: boolean
-          deal_items?: Json
           business_id: string
           category_id?: string | null
           created_at?: string
+          deal_items?: NonNullable<Json>
           description?: string | null
           description_urdu?: string | null
           display_order?: number
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_deal?: boolean
           is_featured?: boolean
           name: string
           name_urdu?: string | null
@@ -245,17 +246,17 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          is_deal?: boolean
-          deal_items?: Json
           business_id?: string
           category_id?: string | null
           created_at?: string
+          deal_items?: NonNullable<Json>
           description?: string | null
           description_urdu?: string | null
           display_order?: number
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_deal?: boolean
           is_featured?: boolean
           name?: string
           name_urdu?: string | null
