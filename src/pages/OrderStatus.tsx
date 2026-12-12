@@ -212,7 +212,7 @@ export default function OrderStatus() {
   if (business && needsPhone && !order) {
     return (
       <>
-        <SEO title={`Order #${token} — ${business.name}`} description={`Track your order at ${business.name}`} noIndex />
+        <SEO title={`Order #${token} | ${business.name}`} description={`Track your order at ${business.name}`} noIndex />
         <div className="min-h-screen bg-gradient-hero pattern-warm flex items-center justify-center px-4">
           <Card className="w-full max-w-sm shadow-warm border-border/60">
             <CardContent className="p-8">
@@ -245,7 +245,7 @@ export default function OrderStatus() {
 
   return (
     <>
-      <SEO title={`Order #${order.token_number} — ${business.name}`} description={`Track your order at ${business.name}`} noIndex />
+      <SEO title={`Order #${order.token_number} | ${business.name}`} description={`Track your order at ${business.name}`} noIndex />
       <div className="min-h-screen bg-gradient-hero pattern-warm py-12 px-4">
         <div className="max-w-xl mx-auto">
           <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>

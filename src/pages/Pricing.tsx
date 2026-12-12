@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Check, MapPin, Sparkles } from "lucide-react";
+import { Check, MapPin, MessageCircle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/MarketingShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { whatsappLink } from "@/lib/site";
 
 type Region = "Pakistan" | "International";
 
@@ -22,11 +22,12 @@ interface PlanConfig {
   display_order: number;
 }
 
-// Which plan_type shows under each region toggle. Trial is region-independent
-// (it's the same everywhere) so it's shown in both.
+// Which plan_type shows under each region toggle. There's no self-serve
+// trial any more — access is invite-only and every account is activated by
+// hand — so each region shows just its one paid plan.
 const REGION_PLANS: Record<Region, string[]> = {
-  Pakistan: ["trial", "managed_pkr"],
-  International: ["trial", "international_usd"],
+  Pakistan: ["managed_pkr"],
+  International: ["international_usd"],
 };
 
 export default function Pricing() {
@@ -74,47 +75,38 @@ export default function Pricing() {
     .filter((p): p is PlanConfig => !!p);
 
   const formatPrice = (p: PlanConfig) => {
-    if (p.plan_type === "trial") return "Free";
     const symbol = p.currency === "USD" ? "$" : "PKR ";
     return `${symbol}${p.monthly_price.toLocaleString()}`;
   };
 
-  const trialFollowUpPrice = () => {
-    const followUp = region === "Pakistan"
-      ? plans.find((p) => p.plan_type === "managed_pkr")
-      : plans.find((p) => p.plan_type === "international_usd");
-    if (!followUp) return null;
-    const symbol = followUp.currency === "USD" ? "$" : "PKR ";
-    return `${symbol}${followUp.monthly_price.toLocaleString()}/mo`;
-  };
 
   return (
     <>
       <SEO
-        title="Pricing — QuickWaiterz QR Ordering System"
-        description="Simple pricing for QuickWaiterz's QR code menu ordering software: a 14-day free trial, then managed Pakistan (PKR) or international (USD) plans for restaurants."
+        title="Pricing | QuickWaiterz QR Ordering System"
+        description="Simple pricing for QuickWaiterz's QR code menu ordering software: a managed Pakistan (PKR) plan with setup done for you, or an international (USD) plan for restaurants."
       />
       <div className="min-h-screen bg-background">
         <MarketingNav />
 
-        <section className="container mx-auto px-4 lg:px-8 pt-16 pb-12 text-center">
+        <section className="container mx-auto px-5 lg:px-8 pt-10 md:pt-16 pb-10 md:pb-12 text-center">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/15 border border-accent/30 mb-5">
               <Sparkles className="w-3.5 h-3.5 text-accent" />
               <span className="text-xs font-medium">Simple, fair pricing</span>
             </div>
-            <h1 className="font-display text-5xl md:text-6xl font-bold text-balance">
+            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-balance">
               Pricing that scales with you
             </h1>
-            <p className="mt-5 text-lg text-muted-foreground max-w-xl mx-auto">
-              14-day free trial, then {trialFollowUpPrice() ?? "a plan that fits"}.
+            <p className="mt-4 md:mt-5 text-base md:text-lg text-muted-foreground max-w-xl mx-auto">
+              One simple monthly plan. We onboard every restaurant personally — message us and we'll get you set up.
             </p>
 
-            <div className="mt-10 inline-flex items-center bg-muted rounded-full p-1.5 border">
+            <div className="mt-8 md:mt-10 inline-flex items-center bg-muted rounded-full p-1.5 border">
               <button
                 onClick={() => setRegion("Pakistan")}
                 className={cn(
-                  "px-5 py-2 rounded-full text-sm font-medium transition",
+                  "px-4 sm:px-5 py-2 rounded-full text-sm font-medium transition",
                   region === "Pakistan" ? "bg-background shadow-soft text-foreground" : "text-muted-foreground"
                 )}
               >
@@ -123,7 +115,7 @@ export default function Pricing() {
               <button
                 onClick={() => setRegion("International")}
                 className={cn(
-                  "px-5 py-2 rounded-full text-sm font-medium transition",
+                  "px-4 sm:px-5 py-2 rounded-full text-sm font-medium transition",
                   region === "International" ? "bg-background shadow-soft text-foreground" : "text-muted-foreground"
                 )}
               >
@@ -133,28 +125,21 @@ export default function Pricing() {
           </motion.div>
         </section>
 
-        <section className="container mx-auto px-4 lg:px-8 pb-16">
-          <div className={cn("grid gap-6 mx-auto md:grid-cols-2", region === "Pakistan" ? "max-w-5xl" : "max-w-3xl")}>
+        <section className="container mx-auto px-5 lg:px-8 pb-16">
+          <div className="grid gap-6 mx-auto max-w-md">
             {visiblePlans.map((plan, i) => {
-              const isTrial = plan.plan_type === "trial";
               const isManaged = plan.plan_type === "managed_pkr";
-              const popular = isManaged;
               return (
                 <motion.div
                   key={plan.plan_type}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.07 }}
-                  className={cn(
-                    "relative rounded-3xl border bg-card p-7 flex flex-col",
-                    popular && "border-accent shadow-warm scale-[1.02] ring-1 ring-accent/20",
-                  )}
+                  className="relative rounded-3xl border border-accent bg-card p-6 sm:p-7 flex flex-col shadow-warm ring-1 ring-accent/20"
                 >
-                  {popular && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-warm text-accent-foreground text-xs font-semibold shadow-soft">
-                      MOST POPULAR
-                    </div>
-                  )}
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-warm text-accent-foreground text-xs font-semibold shadow-soft">
+                    BY INVITATION
+                  </div>
                   <div className="mb-5">
                     <h2 className="font-display text-xl font-bold">{plan.name}</h2>
                     {isManaged && (
@@ -167,21 +152,17 @@ export default function Pricing() {
                   <div className="mb-2">
                     <div className="flex items-baseline gap-1">
                       <span className="font-mono text-4xl font-bold">{formatPrice(plan)}</span>
-                      {!isTrial && <span className="text-muted-foreground text-sm">/mo</span>}
+                      <span className="text-muted-foreground text-sm">/mo</span>
                     </div>
-                    {isTrial && <div className="text-sm text-muted-foreground mt-1">14 days, no credit card</div>}
                     {isManaged && plan.setup_fee > 0 && (
                       <div className="text-xs text-secondary mt-1">
                         + PKR {plan.setup_fee.toLocaleString()} minimum one-time setup fee (up to 10 tables)
                       </div>
                     )}
                   </div>
-                  {!isTrial && (
-                    <p className="text-xs text-muted-foreground mb-4">
-                      Taxes may apply and will be calculated at checkout.
-                    </p>
-                  )}
-                  {isTrial && <div className="mb-4" />}
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Taxes may apply.
+                  </p>
 
                   <ul className="space-y-3 mb-8 flex-1">
                     {(plan.features ?? []).map((f) => (
@@ -192,18 +173,11 @@ export default function Pricing() {
                     ))}
                   </ul>
 
-                  <Link to="/auth?mode=signup">
-                    <Button
-                      className={cn(
-                        "w-full",
-                        popular
-                          ? "bg-primary hover:bg-primary-hover text-primary-foreground"
-                          : "bg-card border border-border text-foreground hover:bg-muted"
-                      )}
-                    >
-                      {isTrial ? "Start Free Trial" : "Get Started"}
+                  <a href={whatsappLink(`Hi! I'm interested in the QuickWaiterz ${plan.name} plan for my restaurant.`)} target="_blank" rel="noreferrer">
+                    <Button className="w-full h-11 bg-primary hover:bg-primary-hover text-primary-foreground">
+                      <MessageCircle className="w-4 h-4 mr-1.5" /> Get Access on WhatsApp
                     </Button>
-                  </Link>
+                  </a>
                   {isManaged && !managedEligible && (
                     <p className="text-xs text-destructive mt-2 text-center">
                       Managed Setup isn't available in your city yet. Contact us to discuss availability.
@@ -219,6 +193,10 @@ export default function Pricing() {
               Managed setup availability depends on your city. Contact us to discuss coverage.
             </p>
           )}
+          <p className="text-center text-sm text-muted-foreground mt-4 max-w-md mx-auto">
+            Access is by invitation while we onboard restaurants one by one. Already set up?{" "}
+            <a href="/auth" className="text-secondary font-medium hover:underline">Sign in</a>.
+          </p>
         </section>
 
         <MarketingFooter />

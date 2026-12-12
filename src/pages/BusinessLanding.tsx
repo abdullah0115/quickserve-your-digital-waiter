@@ -62,7 +62,7 @@ export default function BusinessLanding() {
   return (
     <>
       <SEO
-        title={`${business.name} — Order Online | QuickWaiterz`}
+        title={`${business.name} | Order Online | QuickWaiterz`}
         description={business.description ?? business.tagline ?? `Order online from ${business.name}`}
         image={business.cover_image_url ?? undefined}
         type="restaurant"

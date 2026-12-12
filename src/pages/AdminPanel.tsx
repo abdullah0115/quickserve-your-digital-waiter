@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { SEO } from "@/components/SEO";
 
-type SubStatus = "trialing" | "active" | "past_due" | "canceled" | "expired";
+type SubStatus = "pending" | "trialing" | "active" | "past_due" | "canceled" | "expired";
 type PlanType = "trial" | "self_serve_pkr" | "managed_pkr" | "international_usd";
 
 interface AdminBusiness {
@@ -29,8 +29,9 @@ interface AdminBusiness {
   created_at: string;
 }
 
-const STATUS_OPTIONS: SubStatus[] = ["trialing", "active", "past_due", "canceled", "expired"];
+const STATUS_OPTIONS: SubStatus[] = ["pending", "trialing", "active", "past_due", "canceled", "expired"];
 const STATUS_COLOR: Record<SubStatus, string> = {
+  pending: "bg-accent text-accent-foreground",
   trialing: "bg-muted text-muted-foreground",
   active: "bg-status-ready text-white",
   past_due: "bg-status-preparing text-white",
@@ -39,7 +40,7 @@ const STATUS_COLOR: Record<SubStatus, string> = {
 };
 const PLAN_OPTIONS: PlanType[] = ["trial", "self_serve_pkr", "managed_pkr", "international_usd"];
 const PLAN_LABEL: Record<PlanType, string> = {
-  trial: "Free Trial",
+  trial: "Starter (limited)",
   self_serve_pkr: "Self-Serve (PKR)",
   managed_pkr: "Managed Setup (PKR)",
   international_usd: "International (USD)",
@@ -124,7 +125,7 @@ export default function AdminPanel() {
 
   return (
     <>
-      <SEO title="Admin — QuickWaiterz" description="Platform administration" noIndex />
+      <SEO title="Admin | QuickWaiterz" description="Platform administration" noIndex />
       <div className="min-h-screen bg-muted/30 py-10 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="mb-6 flex items-center justify-between">
@@ -132,6 +133,10 @@ export default function AdminPanel() {
               <h1 className="font-display text-3xl font-bold">Admin</h1>
               <p className="text-muted-foreground mt-1">
                 Manual subscription management — no payment gateway is wired up yet, this is the stand-in until one is.
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Access is invite-only: new signups arrive as <strong>pending</strong> and can set up their menu, but customers can't order
+                until you set the status to <strong>active</strong>. For a time-limited free month, use plan "Starter" + status "trialing" + an end date.
               </p>
             </div>
             <Button variant="outline" onClick={() => navigate("/dashboard")}>Back to Dashboard</Button>
@@ -190,7 +195,7 @@ export default function AdminPanel() {
                         </Select>
                       </div>
                       <div>
-                        <label className="text-xs text-muted-foreground block mb-1">Trial ends</label>
+                        <label className="text-xs text-muted-foreground block mb-1">Free access ends (Starter only)</label>
                         <Input
                           type="date"
                           className="w-40"

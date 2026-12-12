@@ -47,7 +47,7 @@ export default function ResetPassword() {
 
   return (
     <>
-      <SEO title="Reset password — QuickWaiterz" description="Set a new password for your QuickWaiterz account." noIndex />
+      <SEO title="Reset password | QuickWaiterz" description="Set a new password for your QuickWaiterz account." noIndex />
       <div className="min-h-screen bg-gradient-hero flex items-center justify-center px-4 pattern-warm">
         <div className="w-full max-w-md">
           <Card className="shadow-warm border-border/60">
