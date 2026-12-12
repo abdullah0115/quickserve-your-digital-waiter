@@ -5,7 +5,7 @@ import {
   Coffee, LayoutDashboard, UtensilsCrossed, ClipboardList, QrCode as QrIcon,
   BarChart3, Settings, LogOut, Plus, Loader2, ChefHat, Bell, CheckCircle, Clock,
   Trash2, ExternalLink, Eye, Monitor, TrendingUp, TrendingDown, ShieldCheck, Printer, ScanLine, TriangleAlert, RefreshCw,
-  Download, ReceiptText,
+  Download, ReceiptText, Wallet,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { QrPrintDialog } from "@/components/qr-print/QrPrintDialog";
@@ -31,7 +31,7 @@ import { SEO } from "@/components/SEO";
 import { NotificationBell } from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { getAppOrigin, whatsappLink } from "@/lib/site";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import { businessSettingsSchema, menuItemFormSchema, qrCodeFormSchema, firstZodError } from "@/lib/validation";
 import { useSubscriptionLimits, type PlanLimits, type SubscriptionUsage } from "@/hooks/useSubscriptionLimits";
 import { ImageUploadField } from "@/components/ImageUploadField";
@@ -40,6 +40,10 @@ import { ThemePresetPicker } from "@/components/menu/ThemePresetPicker";
 import { DealsManager } from "@/components/menu/DealsManager";
 import type { ThemePresetKey } from "@/lib/theme";
 import { OrderBillDialog } from "@/components/billing/OrderBillDialog";
+import { PaymentActions, PaymentBadge } from "@/components/billing/PaymentActions";
+import { PaymentSettingsCard } from "@/components/billing/PaymentSettingsCard";
+import type { PaymentMethod, PaymentStatus } from "@/lib/payments";
+import { getAutoPrintOnPaid, setAutoPrintOnPaid } from "@/lib/billPrint";
 
 interface Business { id: string; name: string; slug: string; }
 interface Category { id: string; name: string; display_order: number; }
@@ -53,6 +57,7 @@ interface Order {
   order_items: Array<{ name: string; quantity: number; price: number; added_by_name: string; created_at: string }>;
   total_amount: number; status: "pending" | "preparing" | "ready" | "completed" | "cancelled";
   table_number: string | null; order_type: string; notes: string | null; created_at: string;
+  payment_status: PaymentStatus; payment_method: PaymentMethod | null; bill_requested_at: string | null;
 }
 interface QrCode { id: string; table_number: string; label: string; is_active: boolean; }
 
@@ -313,9 +318,12 @@ function OrdersKDS({ business }: { business: Business }) {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    // Active kitchen orders, plus today's served-but-unpaid ones (the
+    // "To collect" column) — a dine-in table usually pays after eating.
+    const todayStart = startOfDay(new Date()).toISOString();
     const { data, error } = await supabase.from("orders").select("*, order_items(*)")
       .eq("business_id", business.id)
-      .in("status", ["pending", "preparing", "ready"])
+      .or(`status.in.(pending,preparing,ready),and(status.eq.completed,payment_status.neq.paid,created_at.gte.${todayStart})`)
       .order("created_at", { ascending: true });
     if (error) toast.error(error.message);
     else {
@@ -347,22 +355,29 @@ function OrdersKDS({ business }: { business: Business }) {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status, ...(completedAt ? { completed_at: completedAt } : {}) } : o)));
   };
 
+  const patchOrder = (id: string, patch: Partial<Order>) =>
+    setOrders((prev) => prev
+      .map((o) => (o.id === id ? { ...o, ...patch } : o))
+      // A paid, completed order has nothing left to do on this board.
+      .filter((o) => !(o.status === "completed" && o.payment_status === "paid")));
+
   const cols = [
     { status: "pending" as const, title: "New", icon: Clock, color: "border-status-pending bg-status-pending/5" },
     { status: "preparing" as const, title: "Preparing", icon: ChefHat, color: "border-status-preparing bg-status-preparing/5" },
     { status: "ready" as const, title: "Ready", icon: Bell, color: "border-status-ready bg-status-ready/5" },
+    { status: "completed" as const, title: "To collect", icon: Wallet, color: "border-accent bg-accent/5" },
   ];
 
   return (
     <div>
       <div className="mb-6">
         <h1 className="font-display text-3xl font-bold">Live Orders</h1>
-        <p className="text-muted-foreground mt-1">Real-time kitchen display. Updates instantly.</p>
+        <p className="text-muted-foreground mt-1">Real-time kitchen display. Served orders wait in "To collect" until they're paid.</p>
       </div>
       {loading ? (
         <div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
       ) : (
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
         {cols.map((col) => {
           const list = orders.filter((o) => o.status === col.status);
           return (
@@ -384,6 +399,7 @@ function OrdersKDS({ business }: { business: Business }) {
                             <span className="font-mono text-2xl font-bold">#{o.token_number}</span>
                             <span className="text-xs text-muted-foreground">{format(new Date(o.created_at), "h:mm a")}</span>
                           </div>
+                          <PaymentBadge order={o} className="mb-2" />
                           <div className="text-sm font-medium mb-1">{o.customer_name}</div>
                           {o.table_number && <div className="text-xs text-muted-foreground mb-2">Table {o.table_number}</div>}
                           <div className="text-xs text-muted-foreground space-y-0.5 mb-3 border-t pt-2">
@@ -409,9 +425,15 @@ function OrdersKDS({ business }: { business: Business }) {
                           )}
                           {col.status === "ready" && (
                             <Button size="sm" className="w-full bg-primary text-primary-foreground" onClick={() => updateStatus(o.id, "completed")}>
-                              Complete
+                              {o.payment_status === "paid" ? "Complete" : "Served · collect later"}
                             </Button>
                           )}
+                          <PaymentActions
+                            order={o}
+                            business={business}
+                            className="mt-2"
+                            onChanged={(patch) => patchOrder(o.id, patch as Partial<Order>)}
+                          />
                         </CardContent>
                       </Card>
                     </motion.div>
@@ -454,26 +476,55 @@ function BillingPanel({ business }: { business: Business }) {
     return () => { supabase.removeChannel(channel); };
   }, [business.id, load]);
 
+  const [filter, setFilter] = useState<"all" | "unpaid">("all");
+  const [autoPrint, setAutoPrint] = useState(getAutoPrintOnPaid);
+  const patchOrder = (id: string, patch: Partial<Order>) => {
+    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+    setBillOrder((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev));
+  };
+  const visible = filter === "unpaid"
+    ? orders.filter((o) => o.status !== "cancelled" && o.payment_status !== "paid")
+    : orders;
+
   return <div>
-    <div className="mb-6">
-      <h1 className="font-display text-3xl font-bold">Billing</h1>
-      <p className="text-muted-foreground mt-1">Every order automatically has a bill. Open one to review, edit, and download it.</p>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="font-display text-3xl font-bold">Billing</h1>
+        <p className="text-muted-foreground mt-1">Every order automatically has a bill. Customers see it on their phone and can pay to your accounts (Settings → Payments).</p>
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <Switch checked={autoPrint} onCheckedChange={(on) => { setAutoPrint(on); setAutoPrintOnPaid(on); }} />
+        Print bill automatically when marked paid <span className="text-muted-foreground">(this device)</span>
+      </label>
     </div>
+    <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "unpaid")} className="mb-4">
+      <TabsList>
+        <TabsTrigger value="all">All</TabsTrigger>
+        <TabsTrigger value="unpaid">Unpaid</TabsTrigger>
+      </TabsList>
+    </Tabs>
     {loading ? <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div> :
       <Card><CardContent className="p-0 divide-y">
-        {orders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+        {visible.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
             <div className="font-semibold">Order #{order.token_number} <span className="text-sm font-normal text-muted-foreground">· {order.customer_name}</span></div>
             <div className="text-xs text-muted-foreground mt-1">{order.table_number ? `Table ${order.table_number}` : "Takeaway"} · {format(new Date(order.created_at), "MMM d, h:mm a")} · {order.status}</div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {order.status !== "cancelled" && <PaymentBadge order={order} />}
             <span className="font-mono font-semibold">PKR {Number(order.total_amount).toLocaleString()}</span>
             <Button size="sm" variant="outline" onClick={() => setBillOrder(order)}><ReceiptText className="w-4 h-4 mr-1" /> Bill</Button>
           </div>
         </div>)}
-        {orders.length === 0 && <div className="p-12 text-center text-muted-foreground">Bills will appear automatically when customers place orders.</div>}
+        {visible.length === 0 && <div className="p-12 text-center text-muted-foreground">{filter === "unpaid" ? "Nothing left to collect." : "Bills will appear automatically when customers place orders."}</div>}
       </CardContent></Card>}
-    <OrderBillDialog open={!!billOrder} onOpenChange={(open) => { if (!open) setBillOrder(null); }} order={billOrder} businessName={business.name} />
+    <OrderBillDialog
+      open={!!billOrder}
+      onOpenChange={(open) => { if (!open) setBillOrder(null); }}
+      order={billOrder}
+      business={business}
+      onPaymentChanged={(patch) => billOrder && patchOrder(billOrder.id, patch as Partial<Order>)}
+    />
   </div>;
 }
 
@@ -1333,6 +1384,8 @@ function SettingsPanel({ business, onUpdate }: { business: Business; onUpdate: (
         </div>
         <Button onClick={save} className="bg-primary text-primary-foreground">Save Changes</Button>
       </CardContent></Card>
+
+      <PaymentSettingsCard businessId={business.id} />
 
       <Card className="mt-6"><CardContent className="p-6">
         <h2 className="font-display text-lg font-semibold">Account</h2>

@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { printBill as printBillHtml } from "@/lib/billPrint";
+import { PaymentActions, PaymentBadge, type PayableOrder } from "@/components/billing/PaymentActions";
 
 type BillLine = { name: string; price: number; quantity: number };
 
@@ -26,14 +28,16 @@ export interface BillOrder {
 interface OrderBillDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  order: BillOrder | null;
-  businessName: string;
+  order: (BillOrder & PayableOrder) | null;
+  business: { name: string; slug: string };
+  onPaymentChanged?: (patch: Partial<PayableOrder>) => void;
 }
 
 const money = (amount: number) => `PKR ${Math.max(amount, 0).toLocaleString()}`;
 const sourceLines = (order: BillOrder): BillLine[] => order.order_items.map((item) => ({ ...item, price: Number(item.price), quantity: Number(item.quantity) }));
 
-export function OrderBillDialog({ open, onOpenChange, order, businessName }: OrderBillDialogProps) {
+export function OrderBillDialog({ open, onOpenChange, order, business, onPaymentChanged }: OrderBillDialogProps) {
+  const businessName = business.name;
   const [lines, setLines] = useState<BillLine[]>([]);
   const [discount, setDiscount] = useState(0);
   const [serviceCharge, setServiceCharge] = useState(0);
@@ -80,7 +84,9 @@ export function OrderBillDialog({ open, onOpenChange, order, businessName }: Ord
   };
 
   const createPdf = () => {
-    const pdf = new jsPDF({ unit: "mm", format: [80, 180] });
+    // Page grows with the bill so a big table order is never cut off.
+    const height = 70 + lines.length * 6 + (discount > 0 ? 6 : 0) + (serviceCharge > 0 ? 6 : 0) + (note ? 20 : 0);
+    const pdf = new jsPDF({ unit: "mm", format: [80, Math.max(120, height)] });
     let y = 12;
     const line = (text: string, align: "left" | "right" = "left") => pdf.text(text, align === "right" ? 74 : 6, y, { align });
     pdf.setFontSize(15); pdf.setFont("helvetica", "bold"); pdf.text(businessName, 40, y, { align: "center" }); y += 8;
@@ -102,11 +108,19 @@ export function OrderBillDialog({ open, onOpenChange, order, businessName }: Ord
     createPdf().save(`${businessName}-order-${order.token_number}-bill.pdf`.replace(/[^a-z0-9.-]+/gi, "-").toLowerCase());
   };
 
-  const printBill = () => {
-    const pdf = createPdf();
-    pdf.autoPrint();
-    window.open(pdf.output("bloburl"), "_blank", "noopener,noreferrer");
-  };
+  const printBill = () => printBillHtml({
+    businessName,
+    tokenNumber: order.token_number,
+    createdAt: order.created_at,
+    customerName: order.customer_name,
+    tableNumber: order.table_number,
+    lines,
+    discount,
+    serviceCharge,
+    note,
+    paymentStatus: order.payment_status,
+    paymentMethod: order.payment_method,
+  });
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
@@ -130,6 +144,10 @@ export function OrderBillDialog({ open, onOpenChange, order, businessName }: Ord
           {editing ? <><div className="grid grid-cols-2 gap-3"><Input type="number" min="0" value={discount} onChange={(e) => setDiscount(Number(e.target.value))} placeholder="Discount" /><Input type="number" min="0" value={serviceCharge} onChange={(e) => setServiceCharge(Number(e.target.value))} placeholder="Service charge" /></div><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Bill note (optional)" rows={2} /></> : <>{discount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span>- {money(discount)}</span></div>}{serviceCharge > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Service charge</span><span>{money(serviceCharge)}</span></div>}{note && <p className="text-muted-foreground pt-1">{note}</p>}</>}
           <div className="flex justify-between border-t pt-3 font-display text-lg font-bold"><span>Total</span><span>{money(total)}</span></div>
         </div>
+        {!editing && order.status !== "cancelled" && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
+          <div className="flex items-center gap-2 text-sm"><span className="font-medium">Payment</span><PaymentBadge order={order} /></div>
+          <PaymentActions order={order} business={business} allowUndo className="w-auto" onChanged={(patch) => onPaymentChanged?.(patch)} />
+        </div>}
         <div className="flex gap-2">{editing ? <><Button variant="outline" className="flex-1" onClick={() => { setLines(sourceLines(order)); setDiscount(0); setServiceCharge(0); setNote(""); setEditing(false); }}>Cancel</Button><Button className="flex-1 bg-primary text-primary-foreground" disabled={saving || lines.length === 0} onClick={save}>{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save bill"}</Button></> : <><Button variant="outline" className="flex-1" onClick={printBill}><Printer className="w-4 h-4 mr-2" /> Print bill</Button><Button className="flex-1 bg-primary text-primary-foreground" onClick={downloadPdf}><Download className="w-4 h-4 mr-2" /> Download PDF</Button></>}</div>
       </div>}
     </DialogContent>

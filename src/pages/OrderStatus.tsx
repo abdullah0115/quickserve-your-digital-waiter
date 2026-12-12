@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { addOrderToHistory, updateOrderHistoryStatus } from "@/lib/orderHistory";
 import { playNotificationSound, unlockNotificationAudio, showBrowserNotification } from "@/lib/notificationSound";
 import { ORDER_STATUS_LABEL, ACTIVE_ORDER_STATUSES } from "@/hooks/useMyOrders";
+import { CustomerBillCard } from "@/components/billing/CustomerBillCard";
 
 interface Order {
   id: string; token_number: number; status: "pending" | "preparing" | "ready" | "completed" | "cancelled";
@@ -240,7 +241,8 @@ export default function OrderStatus() {
     </div>
   );
 
-  const currentIdx = idx(order.status);
+  // "completed" isn't one of the steps, but every step is done by then.
+  const currentIdx = order.status === "completed" ? STEPS.length - 1 : idx(order.status);
   const statusText = order.status === "ready" ? "Ready!" : order.status === "preparing" ? "Being Prepared" : order.status === "completed" ? "Complete" : "Confirmed";
 
   return (
@@ -303,10 +305,9 @@ export default function OrderStatus() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex justify-between pt-3 mt-3 border-t font-semibold">
-                    <span>Total</span><span className="font-mono">PKR {Number(order.total_amount).toLocaleString()}</span>
-                  </div>
                 </div>
+
+                {slug && <CustomerBillCard slug={slug} orderId={order.id} />}
 
                 <AnimatePresence>
                   {order.status === "ready" && (
