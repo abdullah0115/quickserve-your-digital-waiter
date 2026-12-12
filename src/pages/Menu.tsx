@@ -300,7 +300,7 @@ export default function Menu() {
   return (
     <>
       <SEO
-        title={`${business.name} Menu — Order Online | QuickWaiterz`}
+        title={`${business.name} Menu | Order Online | QuickWaiterz`}
         description={`Order from ${business.name}${business.cuisine_type ? ` — ${business.cuisine_type} cuisine` : ""}${business.city ? ` in ${business.city}` : ""}. Browse the digital menu and place a contactless QR code order online.`}
         image={business.cover_image_url ?? undefined}
         type="restaurant"

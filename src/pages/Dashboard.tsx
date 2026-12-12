@@ -123,7 +123,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <SEO title={`Dashboard — ${business.name}`} description="Manage your business" noIndex />
+      <SEO title={`Dashboard | ${business.name}`} description="Manage your business" noIndex />
       <div className="min-h-screen bg-muted/30 flex">
         {/* Sidebar */}
         <aside className="hidden lg:flex w-64 bg-card border-r flex-col">

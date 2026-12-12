@@ -91,7 +91,7 @@ export default function Pricing() {
   return (
     <>
       <SEO
-        title="Pricing — QuickWaiterz QR Ordering System"
+        title="Pricing | QuickWaiterz QR Ordering System"
         description="Simple pricing for QuickWaiterz's QR code menu ordering software: a 14-day free trial, then managed Pakistan (PKR) or international (USD) plans for restaurants."
       />
       <div className="min-h-screen bg-background">

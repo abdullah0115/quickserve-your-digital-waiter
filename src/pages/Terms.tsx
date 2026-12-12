@@ -8,7 +8,7 @@ export default function Terms() {
   return (
     <>
       <SEO
-        title="Terms of Service — QuickWaiterz"
+        title="Terms of Service | QuickWaiterz"
         description="The terms that govern use of QuickWaiterz."
       />
       <MarketingNav />

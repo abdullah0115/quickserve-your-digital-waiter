@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <>
       <SEO
-        title="Privacy Policy — QuickWaiterz"
+        title="Privacy Policy | QuickWaiterz"
         description="How QuickWaiterz collects, uses, and protects your data."
       />
       <MarketingNav />

@@ -9,7 +9,7 @@ export default function Blog() {
           shell are in place so content marketing can start without any
           further scaffolding; remove noIndex once posts exist. */}
       <SEO
-        title="Blog — QuickWaiterz"
+        title="Blog | QuickWaiterz"
         description="Guides and updates on QR code ordering, digital menus, and running a restaurant or cafe with QuickWaiterz."
         noIndex
       />

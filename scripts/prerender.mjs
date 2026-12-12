@@ -125,7 +125,7 @@ let pricingHtml = template.replace(
   `<div id="root"><main data-prerendered="pricing"><h1>QuickWaiterz Pricing</h1><p>${esc(heroLine)}</p>${plans.map(planCard).join("\n")}</main></div>`,
 );
 pricingHtml = injectHead(pricingHtml, buildHead({
-  title: "Pricing — QuickWaiterz QR Ordering System",
+  title: "Pricing | QuickWaiterz QR Ordering System",
   description: "Simple pricing for QuickWaiterz's QR code menu ordering software: a 14-day free trial, then Pakistan (PKR) or international (USD) plans for restaurants.",
   path: "/pricing",
 }));
@@ -137,7 +137,7 @@ let homeHtml = template.replace(
   `<div id="root"><main data-prerendered="home"><h1>QuickWaiterz — QR Code Menu &amp; Ordering for Restaurants</h1><p>${esc(heroLine)} <a href="/pricing">Full pricing</a>.</p></main></div>`,
 );
 homeHtml = injectHead(homeHtml, buildHead({
-  title: "QuickWaiterz — QR Code Menu & Ordering for Restaurants",
+  title: "QuickWaiterz | QR Code Menu & Ordering for Restaurants",
   description: "QuickWaiterz is a QR code menu ordering system for restaurants and cafes — contactless ordering, live kitchen display, and real-time order tracking.",
   path: "/",
   image: heroImage,

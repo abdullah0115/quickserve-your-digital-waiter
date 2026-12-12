@@ -63,7 +63,7 @@ export default function DisplayScreen() {
 
   return (
     <>
-      <SEO title={`Display — ${business.name}`} description="Order display screen" noIndex />
+      <SEO title={`Display | ${business.name}`} description="Order display screen" noIndex />
       <div className="min-h-screen bg-gradient-coffee text-primary-foreground p-6 lg:p-10">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-10">

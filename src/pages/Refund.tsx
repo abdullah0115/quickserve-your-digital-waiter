@@ -8,7 +8,7 @@ export default function Refund() {
   return (
     <>
       <SEO
-        title="Refund Policy — QuickWaiterz"
+        title="Refund Policy | QuickWaiterz"
         description="QuickWaiterz's refund and cancellation policy for subscriptions."
       />
       <MarketingNav />

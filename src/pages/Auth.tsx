@@ -66,7 +66,7 @@ export default function Auth() {
 
   return (
     <>
-      <SEO title={`${mode === "signup" ? "Sign up" : mode === "forgot" ? "Reset password" : "Sign in"} — QuickWaiterz`} description="Sign in to your QuickWaiterz account." noIndex />
+      <SEO title={`${mode === "signup" ? "Sign up" : mode === "forgot" ? "Reset password" : "Sign in"} | QuickWaiterz`} description="Sign in to your QuickWaiterz account." noIndex />
       <div className="min-h-screen bg-gradient-hero flex items-center justify-center px-4 pattern-warm">
         <div className="w-full max-w-md">
           <Link to="/" className="inline-flex items-center gap-2 mb-8 text-sm text-muted-foreground hover:text-foreground">

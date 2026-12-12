@@ -100,7 +100,7 @@ export default function Onboarding() {
 
   return (
     <>
-      <SEO title="Set up your business — QuickWaiterz" description="Create your QuickWaiterz business in minutes." noIndex />
+      <SEO title="Set up your business | QuickWaiterz" description="Create your QuickWaiterz business in minutes." noIndex />
       <div className="min-h-screen bg-gradient-hero flex items-center justify-center px-4 py-12 pattern-warm">
         <div className="w-full max-w-xl">
           <div className="flex items-center gap-2 mb-8 justify-center">

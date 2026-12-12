@@ -84,7 +84,7 @@ export default function Home() {
   return (
     <>
       <SEO
-        title="QuickWaiterz — QR Code Menu & Ordering for Restaurants"
+        title="QuickWaiterz | QR Code Menu & Ordering for Restaurants"
         description="QuickWaiterz is a QR code menu ordering system for restaurants and cafes — contactless ordering, live kitchen display, and real-time order tracking."
         image={heroImg}
         jsonLd={jsonLd}
