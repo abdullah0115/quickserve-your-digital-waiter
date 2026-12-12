@@ -30,7 +30,7 @@ import { toast } from "sonner";
 import { SEO } from "@/components/SEO";
 import { NotificationBell } from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
-import { getAppOrigin } from "@/lib/site";
+import { getAppOrigin, whatsappLink } from "@/lib/site";
 import { format } from "date-fns";
 import { businessSettingsSchema, menuItemFormSchema, qrCodeFormSchema, firstZodError } from "@/lib/validation";
 import { useSubscriptionLimits, type PlanLimits, type SubscriptionUsage } from "@/hooks/useSubscriptionLimits";
@@ -194,18 +194,33 @@ export default function Dashboard() {
           </div>
 
           <div className="p-6 lg:p-10 max-w-7xl mx-auto">
-            {limits?.isLocked && (
+            {limits?.isPending ? (
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
+                <Clock className="hidden sm:block w-5 h-5 text-accent shrink-0" />
+                <div className="flex-1">
+                  <div className="font-semibold">Your account is awaiting activation</div>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Go ahead and set up your menu and tables. Customers can start ordering as soon as our team activates your account.
+                  </p>
+                </div>
+                <a href={whatsappLink(`Hi! Please activate my QuickWaiterz account: ${business.name} (/${business.slug})`)} target="_blank" rel="noreferrer">
+                  <Button size="sm" className="w-full sm:w-auto bg-primary hover:bg-primary-hover text-primary-foreground shrink-0">
+                    Message us on WhatsApp
+                  </Button>
+                </a>
+              </div>
+            ) : limits?.isLocked && (
               <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4">
                 <TriangleAlert className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <div className="font-semibold text-destructive">Trial expired — upgrade to continue</div>
+                  <div className="font-semibold text-destructive">Online ordering is paused</div>
                   <p className="text-sm text-muted-foreground mt-0.5">
-                    Your dashboard and past orders are still here, but customers can't place new online orders until you upgrade.
+                    Your dashboard and past orders are still here, but customers can't place new online orders right now. Contact us to reactivate.
                   </p>
                 </div>
-                <a href="/pricing" target="_blank" rel="noreferrer">
+                <a href={whatsappLink(`Hi! Please reactivate my QuickWaiterz account: ${business.name} (/${business.slug})`)} target="_blank" rel="noreferrer">
                   <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground shrink-0">
-                    View plans
+                    Contact us
                   </Button>
                 </a>
               </div>
@@ -775,10 +790,10 @@ function QrManager({ business, limits, usage }: { business: Business; limits: Pl
         <div className="mb-6 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4">
           <TriangleAlert className="w-5 h-5 text-accent shrink-0" />
           <div className="flex-1 text-sm">
-            Your plan allows up to <strong>{limits?.maxTables}</strong> tables. Upgrade to add more.
+            Your plan allows up to <strong>{limits?.maxTables}</strong> tables. Contact us to add more.
           </div>
-          <a href="/pricing" target="_blank" rel="noreferrer">
-            <Button size="sm" variant="outline">View plans</Button>
+          <a href={whatsappLink("Hi! I need more tables on my QuickWaiterz plan.")} target="_blank" rel="noreferrer">
+            <Button size="sm" variant="outline">Contact us</Button>
           </a>
         </div>
       )}
@@ -1017,10 +1032,10 @@ function Analytics({ business, limits }: { business: Business; limits: PlanLimit
         <div className="mt-6 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4 max-w-lg">
           <TriangleAlert className="w-5 h-5 text-accent shrink-0" />
           <div className="flex-1 text-sm">
-            Upgrade for full analytics — revenue, daily trends, peak hours and top-selling items.
+            Full analytics — revenue, daily trends, peak hours and top-selling items — come with the full plan.
           </div>
-          <a href="/pricing" target="_blank" rel="noreferrer">
-            <Button size="sm" variant="outline">View plans</Button>
+          <a href={whatsappLink("Hi! I'd like full analytics on my QuickWaiterz plan.")} target="_blank" rel="noreferrer">
+            <Button size="sm" variant="outline">Contact us</Button>
           </a>
         </div>
       </div>
@@ -1287,7 +1302,11 @@ function SettingsPanel({ business, onUpdate }: { business: Business; onUpdate: (
       setDeletingAccount(false);
     }
   };
-  const subscriptionStatusLabel = limits?.status === "trialing" ? "Trial" : limits?.status?.replace(/_/g, " ") ?? "Unavailable";
+  const subscriptionStatusLabel =
+    limits?.status === "pending" ? "Awaiting activation"
+    : limits?.isLocked ? "Paused"
+    : limits?.status === "trialing" || limits?.status === "active" ? "Active"
+    : limits?.status?.replace(/_/g, " ") ?? "Unavailable";
 
   return (
     <div className="max-w-2xl">
@@ -1333,7 +1352,7 @@ function SettingsPanel({ business, onUpdate }: { business: Business; onUpdate: (
           </div>
           {limits?.planType === "trial" && limits.trialEndsAt && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <dt className="text-sm text-muted-foreground">Trial ends</dt>
+              <dt className="text-sm text-muted-foreground">Free access ends</dt>
               <dd className="text-sm font-medium">{format(new Date(limits.trialEndsAt), "MMM d, yyyy")}</dd>
             </div>
           )}

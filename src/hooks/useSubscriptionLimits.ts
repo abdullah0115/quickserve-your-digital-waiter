@@ -16,6 +16,8 @@ export interface PlanLimits {
   // server-side in create_order_with_items / check_table_limit; this
   // never gates anything by itself.
   isLocked: boolean;
+  /** Signed up but not activated yet by the QuickWaiterz team (invite-only access). */
+  isPending: boolean;
 }
 
 export interface SubscriptionUsage {
@@ -72,8 +74,9 @@ export function useSubscriptionLimits(businessId: string | undefined) {
       analyticsLevel: plan.analytics_level === "full" ? "full" : "today_only",
       hasWatermark: plan.has_watermark,
       isLocked:
-        ["expired", "canceled", "past_due"].includes(sub.status) ||
+        ["pending", "expired", "canceled", "past_due"].includes(sub.status) ||
         (sub.plan_type === "trial" && !!sub.trial_ends_at && new Date(sub.trial_ends_at) < new Date()),
+      isPending: sub.status === "pending",
     } : null;
 
     setState({
