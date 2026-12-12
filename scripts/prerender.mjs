@@ -97,24 +97,27 @@ const buildHead = ({ title, description, path, image, jsonLd }) => `<title>${esc
 const injectHead = (html, headContent) =>
   html.replace(/<title>.*?<\/title>/s, "").replace("</head>", `${headContent}\n  </head>`);
 
-const formatPrice = (p) =>
-  p.plan_type === "trial" ? "Free" : `${p.currency === "USD" ? "$" : "PKR "}${Number(p.monthly_price).toLocaleString()}`;
+const formatPrice = (p) => `${p.currency === "USD" ? "$" : "PKR "}${Number(p.monthly_price).toLocaleString()}`;
+
+// Same plans the client-side pricing page shows (src/pages/Pricing.tsx
+// REGION_PLANS) — no trial: access is invite-only and activated by hand.
+const PUBLIC_PLANS = ["managed_pkr", "international_usd"];
+const publicPlans = PUBLIC_PLANS.map((t) => plans.find((p) => p.plan_type === t)).filter(Boolean);
 
 const planCard = (p) => {
-  const isTrial = p.plan_type === "trial";
   const features = Array.isArray(p.features) ? p.features : [];
   return `<article>
     <h2>${esc(p.name)}</h2>
-    <p><strong>${esc(formatPrice(p))}${isTrial ? "" : "/mo"}</strong></p>
-    ${isTrial ? "<p>14 days, no credit card</p>" : "<p>Taxes may apply and will be calculated at checkout.</p>"}
+    <p><strong>${esc(formatPrice(p))}/mo</strong></p>
+    <p>Taxes may apply.</p>
     ${p.setup_fee > 0 ? `<p>+ PKR ${Number(p.setup_fee).toLocaleString()} one-time setup fee</p>` : ""}
     <ul>${features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
   </article>`;
 };
 
-const selfServe = plans.find((p) => p.plan_type === "self_serve_pkr");
+const managed = plans.find((p) => p.plan_type === "managed_pkr");
 const intl = plans.find((p) => p.plan_type === "international_usd");
-const heroLine = `14-day free trial, then PKR ${Number(selfServe?.monthly_price ?? 0).toLocaleString()}/month in Pakistan or $${intl?.monthly_price ?? 0}/month internationally. Taxes may apply and will be calculated at checkout.`;
+const heroLine = `PKR ${Number(managed?.monthly_price ?? 0).toLocaleString()}/month in Pakistan (setup done for you) or $${intl?.monthly_price ?? 0}/month internationally. Access is by invitation — message us on WhatsApp and we'll set your restaurant up. Taxes may apply.`;
 
 const template = readFileSync(resolve(root, "dist/index.html"), "utf8");
 const ROOT_DIV = '<div id="root"></div>';
@@ -122,11 +125,11 @@ const heroImage = findAsset("hero-cafe");
 
 let pricingHtml = template.replace(
   ROOT_DIV,
-  `<div id="root"><main data-prerendered="pricing"><h1>QuickWaiterz Pricing</h1><p>${esc(heroLine)}</p>${plans.map(planCard).join("\n")}</main></div>`,
+  `<div id="root"><main data-prerendered="pricing"><h1>QuickWaiterz Pricing</h1><p>${esc(heroLine)}</p>${publicPlans.map(planCard).join("\n")}</main></div>`,
 );
 pricingHtml = injectHead(pricingHtml, buildHead({
   title: "Pricing | QuickWaiterz QR Ordering System",
-  description: "Simple pricing for QuickWaiterz's QR code menu ordering software: a 14-day free trial, then Pakistan (PKR) or international (USD) plans for restaurants.",
+  description: "Simple pricing for QuickWaiterz's QR code menu ordering software: a managed Pakistan (PKR) plan with setup done for you, or an international (USD) plan for restaurants.",
   path: "/pricing",
 }));
 mkdirSync(resolve(root, "dist/pricing"), { recursive: true });
@@ -148,8 +151,8 @@ homeHtml = injectHead(homeHtml, buildHead({
     description: "QR code menu ordering and kitchen display system for restaurants and cafes.",
     applicationCategory: "Restaurant Management Software",
     operatingSystem: "Web",
-    ...((selfServe || intl) && {
-      offers: [selfServe, intl].filter(Boolean).map((p) => ({
+    ...((managed || intl) && {
+      offers: [managed, intl].filter(Boolean).map((p) => ({
         "@type": "Offer",
         price: String(p.monthly_price),
         priceCurrency: p.currency,

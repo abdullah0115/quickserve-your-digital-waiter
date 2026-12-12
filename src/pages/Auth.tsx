@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SEO } from "@/components/SEO";
-import { getAppOrigin } from "@/lib/site";
+import { getAppOrigin, whatsappLink } from "@/lib/site";
 
 export default function Auth() {
   const [params] = useSearchParams();
@@ -67,13 +67,13 @@ export default function Auth() {
   return (
     <>
       <SEO title={`${mode === "signup" ? "Sign up" : mode === "forgot" ? "Reset password" : "Sign in"} | QuickWaiterz`} description="Sign in to your QuickWaiterz account." noIndex />
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center px-4 pattern-warm">
+      <div className="min-h-screen bg-gradient-hero flex items-center justify-center px-4 py-8 pattern-warm">
         <div className="w-full max-w-md">
-          <Link to="/" className="inline-flex items-center gap-2 mb-8 text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/" className="inline-flex items-center gap-2 mb-6 sm:mb-8 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="w-4 h-4" /> Back to home
           </Link>
           <Card className="shadow-warm border-border/60">
-            <CardContent className="p-8">
+            <CardContent className="p-6 sm:p-8">
               <div className="flex items-center gap-2 mb-6">
                 <div className="w-10 h-10 rounded-xl bg-gradient-coffee flex items-center justify-center">
                   <Coffee className="w-5 h-5 text-accent" />
@@ -115,10 +115,12 @@ export default function Auth() {
               ) : (
                 <>
                   <h1 className="font-display text-3xl font-bold mb-1">
-                    {mode === "signup" ? "Start your free trial" : "Welcome back"}
+                    {mode === "signup" ? "Create your account" : "Welcome back"}
                   </h1>
                   <p className="text-muted-foreground text-sm mb-8">
-                    {mode === "signup" ? "14 days free. No credit card required." : "Sign in to your dashboard."}
+                    {mode === "signup"
+                      ? "Set up your restaurant. Our team activates online ordering for your account after a quick call."
+                      : "Sign in to your dashboard."}
                   </p>
 
                   <form onSubmit={handleSubmit} className="space-y-4">
@@ -152,9 +154,17 @@ export default function Auth() {
                       onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
                       className="text-secondary font-semibold hover:underline"
                     >
-                      {mode === "signup" ? "Sign in" : "Sign up free"}
+                      {mode === "signup" ? "Sign in" : "Create one"}
                     </button>
                   </div>
+                  {mode === "signin" && (
+                    <div className="mt-3 text-center text-xs text-muted-foreground">
+                      New to QuickWaiterz?{" "}
+                      <a href={whatsappLink()} target="_blank" rel="noreferrer" className="text-secondary font-medium hover:underline">
+                        Request access on WhatsApp
+                      </a>
+                    </div>
+                  )}
                 </>
               )}
             </CardContent>
