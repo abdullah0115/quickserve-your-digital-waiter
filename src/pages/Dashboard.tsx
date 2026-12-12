@@ -37,6 +37,7 @@ import { useSubscriptionLimits, type PlanLimits, type SubscriptionUsage } from "
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { deleteMenuImage } from "@/lib/uploadMenuImage";
 import { ThemePresetPicker } from "@/components/menu/ThemePresetPicker";
+import { DealsManager } from "@/components/menu/DealsManager";
 import type { ThemePresetKey } from "@/lib/theme";
 import { OrderBillDialog } from "@/components/billing/OrderBillDialog";
 
@@ -45,6 +46,7 @@ interface Category { id: string; name: string; display_order: number; }
 interface MenuItem {
   id: string; name: string; description: string | null; price: number;
   category_id: string | null; is_available: boolean; is_featured: boolean; image_url: string | null;
+  is_deal?: boolean; deal_items?: unknown;
 }
 interface Order {
   id: string; business_id: string; token_number: number; customer_name: string;
@@ -533,7 +535,7 @@ function MenuManager({ business }: { business: Business }) {
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold">Menu</h1>
-          <p className="text-muted-foreground mt-1">{items.length} items in {categories.length} categories</p>
+          <p className="text-muted-foreground mt-1">{items.filter(item => !item.is_deal).length} items · {items.filter(item => item.is_deal).length} deals · {categories.length} categories</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowScan(true)}><ScanLine className="w-4 h-4 mr-1" /> Scan Menu</Button>
@@ -555,10 +557,11 @@ function MenuManager({ business }: { business: Business }) {
         <TabsList>
           <TabsTrigger value="items">Items</TabsTrigger>
           <TabsTrigger value="cats">Categories</TabsTrigger>
+          <TabsTrigger value="deals">Deals</TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="mt-6">
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((it) => (
+            {items.filter(item => !item.is_deal).map((it) => (
               <Card key={it.id} className={cn("overflow-hidden", !it.is_available && "opacity-60")}>
                 {it.image_url ? (
                   <img src={it.image_url} alt="" className="w-full aspect-4/3 object-cover" />
@@ -587,7 +590,7 @@ function MenuManager({ business }: { business: Business }) {
                 </CardContent>
               </Card>
             ))}
-            {items.length === 0 && (
+            {items.every(item => item.is_deal) && (
               <Card className="md:col-span-2 lg:col-span-3 border-dashed"><CardContent className="p-12 text-center">
                 <UtensilsCrossed className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
                 <p className="text-muted-foreground mb-4">No menu items yet</p>
@@ -619,6 +622,7 @@ function MenuManager({ business }: { business: Business }) {
             </CardContent>
           </Card>
         </TabsContent>
+        <TabsContent value="deals" className="mt-6"><DealsManager businessId={business.id} items={items} onChanged={load} /></TabsContent>
       </Tabs>
 
       <Dialog open={showItem} onOpenChange={setShowItem}>

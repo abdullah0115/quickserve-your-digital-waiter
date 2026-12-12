@@ -23,6 +23,8 @@ import { useOfflineOrderQueue } from "@/hooks/useOfflineOrderQueue";
 import { useOfflineMenu, type Item } from "@/hooks/useOfflineMenu";
 import { THEME_PRESETS, themeCssVars, type ThemePresetKey } from "@/lib/theme";
 import { MenuItemCard } from "@/components/menu/MenuItemCard";
+import { DealsCarousel } from "@/components/menu/DealsCarousel";
+import { describeDeal, isDealAvailable } from "@/lib/deals";
 
 export default function Menu() {
   const { slug } = useParams();
@@ -120,10 +122,13 @@ export default function Menu() {
   });
 
   const filtered = useMemo(() => items.filter((it) => {
+    if (it.is_deal) return false;
     if (selectedCat !== "all" && it.category_id !== selectedCat) return false;
     if (search && !it.name.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   }), [items, selectedCat, search]);
+  const hasVisibleDeals = selectedCat === "all" && items.some(item => item.is_deal && isDealAvailable(item, items)
+    && `${item.name} ${item.description ?? ""} ${describeDeal(item, items)}`.toLowerCase().includes(search.toLowerCase()));
 
   // Grouped by category (in the business's own display_order) so the page
   // has a real H1 restaurant name -> H2 category -> H3 item heading
@@ -420,6 +425,7 @@ export default function Menu() {
                     <div key={it.id} className="flex gap-3 p-3 rounded-xl border">
                       <div className="flex-1">
                         <div className="font-medium text-sm">{it.name}</div>
+                        {it.dealContents && <p className="text-xs text-muted-foreground mt-1 mb-2">{it.dealContents}</p>}
                         <div className="text-xs text-muted-foreground mb-2">PKR {it.price}</div>
                         <div className="flex items-center gap-1">
                           <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => cart.updateQuantity(it.id, -1)}><Minus className="w-3 h-3" /></Button>
@@ -503,7 +509,11 @@ export default function Menu() {
         </div>
 
         {/* Items */}
-        <div className="container mx-auto px-4 py-6">
+        <div className="container mx-auto px-4 py-6 pb-28">
+          {selectedCat === "all" && <DealsCarousel items={items} search={search} quantityInCart={id => cart.items.find(item => item.id === id)?.quantity ?? 0} onAdd={deal => {
+            if (!isDealAvailable(deal, items)) return;
+            cart.addItem(business.id, { id: deal.id, name: deal.name, price: Number(deal.price), image_url: deal.image_url, dealContents: describeDeal(deal, items) });
+          }} />}
           <div className="space-y-8">
             {grouped.map((g) => (
               <section key={g.name}>
@@ -513,7 +523,7 @@ export default function Menu() {
                 >
                   {g.name}
                 </h2>
-                <div className="space-y-2.5">
+                <div className="grid gap-4 lg:grid-cols-2">
                   {g.items.map((it) => {
                     const inCart = cart.items.find((c) => c.id === it.id);
                     return (
@@ -534,7 +544,7 @@ export default function Menu() {
               </section>
             ))}
           </div>
-          {filtered.length === 0 && (
+          {filtered.length === 0 && !hasVisibleDeals && (
             <div className="text-center py-20 text-muted-foreground">
               <UtensilsCrossed className="w-12 h-12 mx-auto mb-3 opacity-40" />
               <p>No items found</p>

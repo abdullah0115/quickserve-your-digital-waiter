@@ -23,7 +23,7 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
 
   return (
     <div
-      className={cn("flex items-start gap-3 border p-3.5 sm:p-4", !item.is_available && "opacity-50")}
+      className={cn("flex items-start gap-4 border p-4 sm:p-5 h-full", !item.is_available && "opacity-50")}
       style={{
         background: "var(--theme-card-bg)",
         borderColor: "var(--theme-card-border)",
@@ -34,11 +34,11 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
       {/* Image slot — a category line-icon on the accent-light ground
           stands in for a real photo, never a generic gradient block. */}
       <div
-        className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 overflow-hidden flex items-center justify-center"
+        className="w-20 h-24 sm:w-28 sm:h-28 shrink-0 overflow-hidden flex items-center justify-center"
         style={{ borderRadius: "calc(var(--theme-radius) * 0.65)", background: "var(--theme-accent-light)" }}
       >
         {item.image_url ? (
-          <img src={item.image_url} alt="" className="w-full h-full object-cover" />
+          <img src={item.image_url} alt="" loading="lazy" className="w-full h-full object-cover" />
         ) : (
           <CategoryIcon className="w-6 h-6" style={{ color: "var(--theme-accent)" }} strokeWidth={1.75} />
         )}
@@ -59,14 +59,14 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
 
         {item.description && (
           <p
-            className="text-xs line-clamp-2 mt-0.5"
+            className="text-sm line-clamp-2 mt-1"
             style={{ color: "var(--theme-text-muted)", fontFamily: "var(--theme-font-body)" }}
           >
             {item.description}
           </p>
         )}
 
-        <div className="flex items-center justify-between mt-2.5 gap-2">
+        <div className="flex flex-wrap items-center justify-between mt-2.5 gap-2">
           <span
             className="font-semibold text-sm"
             style={{ color: "var(--theme-accent)", fontFamily: "var(--theme-font-body)" }}
@@ -80,8 +80,9 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
+                aria-label={`Remove one ${item.name}`}
                 onClick={onDecrement}
-                className="w-7 h-7 rounded-full border flex items-center justify-center"
+                className="w-11 h-11 rounded-full border flex items-center justify-center"
                 style={{ borderColor: "var(--theme-accent)", color: "var(--theme-accent)" }}
               >
                 <Minus className="w-3 h-3" />
@@ -89,8 +90,9 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
               <span className="w-5 text-center text-sm" style={{ fontFamily: "var(--theme-font-body)" }}>{quantityInCart}</span>
               <button
                 type="button"
+                aria-label={`Add one ${item.name}`}
                 onClick={onIncrement}
-                className="w-7 h-7 rounded-full border flex items-center justify-center"
+                className="w-11 h-11 rounded-full border flex items-center justify-center"
                 style={{ borderColor: "var(--theme-accent)", color: "var(--theme-accent)" }}
               >
                 <Plus className="w-3 h-3" />
@@ -100,7 +102,8 @@ export function MenuItemCard({ item, categoryName, quantityInCart, buttonStyle, 
             <button
               type="button"
               onClick={onAdd}
-              className={cn("flex items-center gap-1 text-xs font-medium px-3 py-1.5", buttonStyle === "outlined" && "border")}
+              aria-label={`Add ${item.name} to order`}
+              className={cn("flex items-center justify-center gap-1 text-sm font-medium px-3 py-2 min-h-11", buttonStyle === "outlined" && "border")}
               style={{
                 borderRadius: "var(--theme-button-radius)",
                 fontFamily: "var(--theme-font-body)",

@@ -13,6 +13,8 @@ interface ImageUploadFieldProps {
   // list row (e.g. one per line in the scan-review list) instead of the
   // full-size 220px field used in item/cover-photo forms.
   compact?: boolean;
+  // Editors that save later retain the persisted photo until commit succeeds.
+  deferDeletion?: boolean;
 }
 
 // Replaces the old "paste an already-hosted URL" text field everywhere a
@@ -20,7 +22,7 @@ interface ImageUploadFieldProps {
 // from the phone's camera or gallery — see
 // supabase/migrations/20260727010000_menu_images_storage.sql for the
 // storage bucket this uploads into.
-export function ImageUploadField({ businessId, value, onChange, aspect = "aspect-4/3", compact = false }: ImageUploadFieldProps) {
+export function ImageUploadField({ businessId, value, onChange, aspect = "aspect-4/3", compact = false, deferDeletion = false }: ImageUploadFieldProps) {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -30,7 +32,7 @@ export function ImageUploadField({ businessId, value, onChange, aspect = "aspect
       const url = await uploadMenuImage(businessId, file);
       const previous = value;
       onChange(url);
-      if (previous) deleteMenuImage(previous);
+      if (previous && !deferDeletion) deleteMenuImage(previous);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't upload that photo");
     } finally {
@@ -45,7 +47,7 @@ export function ImageUploadField({ businessId, value, onChange, aspect = "aspect
   };
 
   const remove = () => {
-    deleteMenuImage(value);
+    if (!deferDeletion) deleteMenuImage(value);
     onChange(null);
   };
 
