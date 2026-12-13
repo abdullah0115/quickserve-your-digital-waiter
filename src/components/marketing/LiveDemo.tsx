@@ -3,9 +3,9 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { Helmet } from "react-helmet-async";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  ArrowLeft, BadgeCheck, BarChart3, Bell, Check, CheckCircle, ChefHat, Clock, Copy, Hourglass,
+  ArrowLeft, Banknote, BadgeCheck, BarChart3, Bell, Check, CheckCircle, ChefHat, Clock, Copy, Hourglass, ImageIcon, ImageUp,
   LayoutDashboard, ListOrdered, Minus, Pause, Play, Plus, QrCode, ReceiptText, Search, Settings,
-  ShoppingCart, Signal, UtensilsCrossed, Wallet, Wifi,
+  ShoppingCart, Signal, Smartphone, UtensilsCrossed, Wallet, Wifi,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/site";
@@ -41,9 +41,14 @@ const PHASES = [
   { key: "preparing", ms: 1400 },
   { key: "tapReady", ms: 850 },
   { key: "ready", ms: 2300 },
-  { key: "bill", ms: 1700 },
-  { key: "tapPay", ms: 900 },
-  { key: "claimed", ms: 1500 },
+  { key: "tapServed", ms: 850 },
+  { key: "bill", ms: 2200 },
+  { key: "tapOnline", ms: 800 },
+  { key: "online", ms: 1300 },
+  { key: "tapChoose", ms: 750 },
+  { key: "attach", ms: 1000 },
+  { key: "tapSend", ms: 800 },
+  { key: "claimed", ms: 1700 },
   { key: "tapReceived", ms: 850 },
   { key: "paid", ms: 2800 },
 ] as const;
@@ -56,7 +61,7 @@ const STEPS: { from: PhaseKey; title: string; body: string }[] = [
   { from: "cart", title: "Place the order", body: "A name and one tap. The order goes straight to the kitchen, no waiter in between." },
   { from: "kdsNew", title: "Kitchen sees it instantly", body: "A live order screen on any tablet or laptop. One tap moves an order along." },
   { from: "ready", title: "Customer gets a ready alert", body: "Their phone updates by itself the moment it's ready. No shouting names." },
-  { from: "bill", title: "Bill and pay from the phone", body: "Easypaisa, JazzCash or bank, straight into your account. Staff confirm with one tap." },
+  { from: "bill", title: "Bill and pay from the phone", body: "Their phone pings when the bill is ready. Cash to the waiter, or pay online and send the screenshot. Staff check it, then confirm with one tap." },
 ];
 const stepOf = (p: number) => {
   let s = 0;
@@ -77,8 +82,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 // Phone screens are laid out at a real 390×844 phone and scaled into the frame.
 const PHONE_PAD = 8;
-const KDS_FULL = { w: 980, h: 600 };
-const KDS_COMPACT = { w: 420, h: 330 };
+const KDS_FULL = { w: 980, h: 680 };
+const KDS_COMPACT = { w: 480, h: 340 };
 
 /** A finger tap: lands, presses, lifts. Parent must be `relative`. */
 function Tap({ on }: { on: boolean }) {
@@ -334,14 +339,16 @@ function StatusScreen({ p, reduced }: { p: number; reduced: boolean }) {
     { icon: CheckCircle, label: "Ready for Pickup" },
   ];
   const showBill = p >= at("bill");
+  const online = p >= at("online");
+  const attached = p >= at("attach");
   const claimed = p >= at("claimed");
   const paid = p >= at("paid");
   const contentRef = useRef<HTMLDivElement>(null);
   const [billScroll, setBillScroll] = useState(0);
   // Scroll just far enough that the bill card ends near the bottom of the screen.
   // Re-measured as the bill card changes height (pay options give way to a short status line).
-  useLayoutEffect(() => { setBillScroll(Math.max(0, (contentRef.current?.offsetHeight ?? 0) - (844 - 50) + 28)); }, [claimed, paid]);
-  const banner = p === at("ready");
+  useLayoutEffect(() => { setBillScroll(Math.max(0, (contentRef.current?.offsetHeight ?? 0) - (844 - 50) + 28)); }, [online, claimed, paid]);
+  const banner = p === at("ready") ? "ready" : p === at("bill") ? "bill" : null;
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-gradient-hero font-sans text-foreground">
@@ -402,26 +409,51 @@ function StatusScreen({ p, reduced }: { p: number; reduced: boolean }) {
             {paid ? (
               <p className="mt-4 flex items-center gap-2 rounded-xl border border-status-ready/30 bg-status-ready/10 p-3 text-sm"><BadgeCheck className="h-4 w-4 shrink-0 text-status-ready" /> Payment confirmed. Thank you!</p>
             ) : claimed ? (
-              <p className="mt-4 flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm"><Hourglass className="mt-0.5 h-4 w-4 shrink-0" /> Payment sent. Waiting for the staff to confirm it.</p>
+              <p className="mt-4 flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm"><Hourglass className="mt-0.5 h-4 w-4 shrink-0" /> Screenshot sent. The restaurant is checking their account, then your bill will show as paid.</p>
+            ) : online ? (
+              <div className="mt-5 border-t pt-4">
+                <span className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground"><ArrowLeft className="h-3.5 w-3.5" /> Other ways to pay</span>
+                <h4 className="mb-1 flex items-center gap-2 font-semibold"><Wallet className="h-4 w-4" /> 1. Send the payment</h4>
+                <p className="mb-3 text-xs text-muted-foreground">Send <strong className="text-foreground">{pkr(TOTAL)}</strong> to this account from your banking, Easypaisa or JazzCash app.</p>
+                <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Easypaisa</div>
+                    <div className="font-mono text-base font-semibold">0300 1234567</div>
+                    <div className="text-xs text-muted-foreground">Melbrew Cafe</div>
+                  </div>
+                  <span className="flex h-8 w-9 items-center justify-center rounded-md border"><Copy className="h-4 w-4 text-muted-foreground" /></span>
+                </div>
+                <h4 className="mb-1 mt-5 font-semibold">2. Upload the payment screenshot</h4>
+                <p className="mb-3 text-xs text-muted-foreground">The screenshot from your app showing the amount, time and transaction ID.</p>
+                {attached ? (
+                  <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="flex items-center gap-3 rounded-xl border bg-card p-2">
+                    <ProofThumb />
+                    <div className="min-w-0 flex-1 text-sm">
+                      <div className="font-medium">Screenshot added</div>
+                      <span className="text-xs text-muted-foreground underline underline-offset-4">Change</span>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <span className="relative flex h-10 items-center justify-center rounded-md border border-dashed bg-card text-sm font-medium"><ImageUp className="mr-2 h-4 w-4" /> Choose screenshot<Tap on={p === at("tapChoose")} /></span>
+                )}
+                <span className={cn("relative mt-4 flex h-10 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground transition-opacity", !attached && "opacity-50")}>I've paid · send screenshot<Tap on={p === at("tapSend")} /></span>
+                {!attached && <p className="mt-2 text-center text-xs text-muted-foreground">Add the screenshot to continue.</p>}
+              </div>
             ) : (
               <div className="mt-5 border-t pt-4">
-                <h4 className="mb-1 flex items-center gap-2 font-semibold"><Wallet className="h-4 w-4" /> Pay from your phone</h4>
-                <p className="mb-3 text-xs text-muted-foreground">Send <strong className="text-foreground">{pkr(TOTAL)}</strong> to any of these accounts, then tap the button below.</p>
-                <div className="space-y-2">
-                  {[["Easypaisa", "0300 1234567"], ["JazzCash", "0301 7654321"]].map(([t, n]) => (
-                    <div key={t} className="flex items-center gap-3 rounded-xl border bg-card p-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t}</div>
-                        <div className="font-mono text-base font-semibold">{n}</div>
-                        <div className="text-xs text-muted-foreground">Melbrew Cafe</div>
-                      </div>
-                      <Copy className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 grid gap-2">
-                  <span className="relative flex h-10 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">I've paid by Easypaisa<Tap on={p === at("tapPay")} /></span>
-                  <span className="flex h-10 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">I've paid by JazzCash</span>
+                <h4 className="mb-3 font-semibold">How would you like to pay?</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <span className="flex flex-col items-center gap-1 rounded-md border bg-card px-2 py-3 text-center text-sm">
+                    <Banknote className="h-5 w-5" />
+                    <span className="font-semibold">Cash</span>
+                    <span className="text-xs text-muted-foreground">Pay the waiter</span>
+                  </span>
+                  <span className="relative flex flex-col items-center gap-1 rounded-md border bg-card px-2 py-3 text-center text-sm">
+                    <Smartphone className="h-5 w-5" />
+                    <span className="font-semibold">Online</span>
+                    <span className="text-xs leading-tight text-muted-foreground">Easypaisa, JazzCash or bank</span>
+                    <Tap on={p === at("tapOnline")} />
+                  </span>
                 </div>
               </div>
             )}
@@ -432,6 +464,7 @@ function StatusScreen({ p, reduced }: { p: number; reduced: boolean }) {
       <AnimatePresence>
         {banner && (
           <motion.div
+            key={banner}
             initial={reduced ? { opacity: 0 } : { y: -120, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={reduced ? { opacity: 0 } : { y: -120, opacity: 0 }}
@@ -441,12 +474,26 @@ function StatusScreen({ p, reduced }: { p: number; reduced: boolean }) {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-warm"><Bell className="h-5 w-5 text-accent-foreground" /></span>
             <span className="min-w-0 flex-1">
               <span className="flex justify-between text-[13px] font-semibold"><span>Melbrew</span><span className="font-normal text-muted-foreground">now</span></span>
-              <span className="block text-[14px]">Order #12 is ready! Collect it from the counter.</span>
+              <span className="block text-[14px]">{banner === "ready" ? "Order #12 is ready! Collect it from the counter." : <><strong>Order #12 · Your bill is ready</strong><br />{pkr(TOTAL)}. Tap to pay by cash or online.</>}</span>
             </span>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** A tiny stand-in for a wallet app's payment receipt. */
+function ProofThumb() {
+  return (
+    <span aria-hidden className="flex h-20 w-14 flex-col items-center gap-1 rounded-md border bg-[#f3fbf5] px-1.5 pt-2">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1fae5b]"><Check className="h-3 w-3 text-white" /></span>
+      <span className="h-1 w-8 rounded bg-[#1fae5b]/60" />
+      <span className="font-mono text-[7px] font-bold">{TOTAL.toLocaleString("en-US")}</span>
+      <span className="h-0.5 w-9 rounded bg-black/15" />
+      <span className="h-0.5 w-7 rounded bg-black/15" />
+      <span className="h-0.5 w-8 rounded bg-black/15" />
+    </span>
   );
 }
 
@@ -497,15 +544,16 @@ function Phone({ p, reduced, placeRef, width }: { p: number; reduced: boolean; p
 /* Kitchen display                                                     */
 /* ------------------------------------------------------------------ */
 
-type Col = "pending" | "preparing" | "ready";
+type Col = "pending" | "preparing" | "ready" | "completed";
 const COLS: { status: Col; title: string; icon: typeof Clock; color: string }[] = [
   { status: "pending", title: "New", icon: Clock, color: "border-status-pending bg-status-pending/5" },
   { status: "preparing", title: "Preparing", icon: ChefHat, color: "border-status-preparing bg-status-preparing/5" },
   { status: "ready", title: "Ready", icon: Bell, color: "border-status-ready bg-status-ready/5" },
+  { status: "completed", title: "To collect", icon: Wallet, color: "border-accent bg-accent/5" },
 ];
 
 function useKdsState(p: number) {
-  const col: Col | null = p >= at("ready") ? "ready" : p >= at("preparing") ? "preparing" : p >= at("kdsNew") ? "pending" : null;
+  const col: Col | null = p >= at("bill") ? "completed" : p >= at("ready") ? "ready" : p >= at("preparing") ? "preparing" : p >= at("kdsNew") ? "pending" : null;
   const pay: "none" | "claimed" | "paid" = p >= at("paid") ? "paid" : p >= at("claimed") ? "claimed" : "none";
   return { col, pay };
 }
@@ -517,8 +565,8 @@ function PayBadge({ pay, small }: { pay: "none" | "claimed" | "paid"; small?: bo
       <BadgeCheck className={small ? "h-3 w-3" : "h-3.5 w-3.5"} /> Paid
     </motion.span>
   ) : (
-    <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={cn("inline-flex items-center gap-1 rounded-full bg-accent/20 font-semibold text-accent-foreground", small ? "px-1.5 text-[10px]" : "px-2 py-0.5 text-xs")}>
-      <Wallet className={small ? "h-3 w-3" : "h-3.5 w-3.5"} /> {small ? "Paid online?" : "Paid online? Confirm"}
+    <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent/20 font-semibold text-accent-foreground", small ? "px-1.5 text-[10px]" : "px-2 py-0.5 text-xs")}>
+      <Wallet className={small ? "h-3 w-3" : "h-3.5 w-3.5"} /> {small ? "Screenshot" : "Check screenshot"}
     </motion.span>
   );
 }
@@ -535,7 +583,7 @@ function KdsCard({ p, highlight }: { p: number; highlight: boolean }) {
         <span className="font-mono text-2xl font-bold">#12</span>
         <span className="text-xs text-muted-foreground">7:43 PM</span>
       </div>
-      <div className="mb-1 flex items-center justify-between gap-2"><span className="text-sm font-medium">Ali</span><PayBadge pay={pay} /></div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-1"><span className="text-sm font-medium">Ali</span><PayBadge pay={pay} /></div>
       <div className="mb-2 text-xs text-muted-foreground">Table 4</div>
       <div className="mb-3 space-y-0.5 border-t pt-2 text-xs text-muted-foreground">
         <div>1× {ITEMS.capp.name}</div>
@@ -548,14 +596,22 @@ function KdsCard({ p, highlight }: { p: number; highlight: boolean }) {
       {col === "preparing" && (
         <span className="relative flex h-9 items-center justify-center rounded-md bg-status-ready text-sm font-medium text-white"><CheckCircle className="mr-1 h-4 w-4" /> Mark Ready<Tap on={p === at("tapReady")} /></span>
       )}
-      {col === "ready" && pay === "claimed" && (
-        <div className="grid grid-cols-2 gap-2">
-          <span className="relative flex h-9 items-center justify-center rounded-md bg-status-ready text-sm font-medium text-white">Received<Tap on={p === at("tapReceived")} /></span>
-          <span className="flex h-9 items-center justify-center rounded-md border text-sm font-medium">Not yet</span>
-        </div>
+      {col === "ready" && (
+        <span className="relative flex h-9 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">Served · collect later<Tap on={p === at("tapServed")} /></span>
       )}
-      {col === "ready" && pay !== "claimed" && (
-        <span className="flex h-9 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">{pay === "paid" ? "Complete" : "Served · collect later"}</span>
+      {col === "completed" && pay === "claimed" && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2 rounded-lg border border-accent/50 bg-accent/10 p-2">
+          <p className="text-xs leading-snug"><strong>Easypaisa</strong> screenshot sent · waiting 1 min</p>
+          <span className="flex h-8 items-center justify-center whitespace-nowrap rounded-md border bg-card text-xs font-medium"><ImageIcon className="mr-1.5 h-3.5 w-3.5" /> View screenshot</span>
+          <span className="relative flex h-8 items-center justify-center rounded-md bg-status-ready text-xs font-medium text-white">Received<Tap on={p === at("tapReceived")} /></span>
+          <span className="flex h-8 items-center justify-center rounded-md border bg-card text-xs font-medium">Not received</span>
+        </motion.div>
+      )}
+      {col === "completed" && pay === "none" && (
+        <span className="flex h-9 items-center justify-center rounded-md border text-sm font-medium"><Wallet className="mr-1.5 h-4 w-4" /> Mark paid</span>
+      )}
+      {col === "completed" && pay === "paid" && (
+        <span className="flex h-9 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">Complete</span>
       )}
     </motion.div>
   );
@@ -625,7 +681,7 @@ function KitchenFull({ p, newColRef }: { p: number; newColRef: React.RefObject<H
               <p className="mt-1 text-muted-foreground">Real-time kitchen display. Updates instantly.</p>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-4 gap-4">
             {COLS.map((c) => {
               const mine = col === c.status;
               const count = (mine ? 1 : 0) + (c.status === "preparing" ? 1 : 0);
@@ -657,8 +713,10 @@ function KitchenCompact({ p, newColRef }: { p: number; newColRef: React.RefObjec
   const action =
     col === "pending" ? { label: "Start", cls: "bg-status-preparing text-white", tap: p === at("tapStart") }
     : col === "preparing" ? { label: "Ready", cls: "bg-status-ready text-white", tap: p === at("tapReady") }
+    : col === "ready" ? { label: "Served", cls: "bg-primary text-primary-foreground", tap: p === at("tapServed") }
     : pay === "claimed" ? { label: "Received", cls: "bg-status-ready text-white", tap: p === at("tapReceived") }
-    : { label: pay === "paid" ? "Complete" : "Collect later", cls: "bg-primary text-primary-foreground", tap: false };
+    : pay === "paid" ? { label: "Complete", cls: "bg-primary text-primary-foreground", tap: false }
+    : { label: "Mark paid", cls: "border bg-card", tap: false };
   return (
     <WindowChrome compact>
       <div className="relative flex-1 p-4">
@@ -666,7 +724,7 @@ function KitchenCompact({ p, newColRef }: { p: number; newColRef: React.RefObjec
           <h2 className="font-display text-xl font-bold">Live Orders</h2>
           <span className="flex items-center gap-1.5 rounded-full bg-status-ready/10 px-2.5 py-1 text-xs font-semibold text-status-ready"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-status-ready" />Live</span>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {COLS.map((c) => (
             <div key={c.status} className={cn("rounded-xl border-2 p-2", c.color)}>
               <div className="mb-2 flex items-center gap-1 text-sm font-bold"><c.icon className="h-3.5 w-3.5" />{c.title}</div>
@@ -676,7 +734,7 @@ function KitchenCompact({ p, newColRef }: { p: number; newColRef: React.RefObjec
                     <div className="font-mono text-xl font-bold">#12</div>
                     <div className="text-xs text-muted-foreground">Ali · Table 4</div>
                     <div className="mb-1 text-xs text-muted-foreground">2 items</div>
-                    <div className="mb-2 text-sm font-semibold">{pkr(TOTAL)}</div>
+                    <div className="mb-2 whitespace-nowrap text-sm font-semibold">{pkr(TOTAL)}</div>
                     <div className="mb-2 min-h-4"><PayBadge pay={pay} small /></div>
                     <span className={cn("relative flex h-8 items-center justify-center rounded-md text-xs font-medium", action.cls)}>{action.label}<Tap on={action.tap} /></span>
                   </motion.div>
