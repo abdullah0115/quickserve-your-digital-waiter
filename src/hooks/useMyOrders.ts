@@ -8,6 +8,7 @@ import {
   type OrderHistoryEntry,
 } from "@/lib/orderHistory";
 import { playNotificationSound, unlockNotificationAudio, showBrowserNotification } from "@/lib/notificationSound";
+import { alertBillDue } from "@/lib/billAlert";
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
   pending: "Order Received",
@@ -18,10 +19,19 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
 };
 export const ACTIVE_ORDER_STATUSES = new Set(["pending", "preparing", "ready"]);
 
-function notifyStatusChange(tokenNumber: number, status: string) {
+function notifyStatusChange(slug: string, orderId: string, tokenNumber: number, status: string) {
   // Called once per tracked order inside refresh()'s loop — a failure
   // here must not stop the remaining orders in that same pass from
   // getting their status updated.
+  if (status === "completed") {
+    const url = `/${slug}/order/${tokenNumber}?id=${orderId}`;
+    void alertBillDue(slug, orderId, tokenNumber, url).then((shown) => { if (!shown) notifyGeneric(tokenNumber, status); });
+    return;
+  }
+  notifyGeneric(tokenNumber, status);
+}
+
+function notifyGeneric(tokenNumber: number, status: string) {
   try {
     const label = ORDER_STATUS_LABEL[status] ?? status;
     toast.info(`Order #${tokenNumber} — ${label}`);
@@ -60,7 +70,7 @@ export function useMyOrders(slug: string | undefined) {
     results.forEach(({ data }, i) => {
       const h = history[i];
       if (data) {
-        if (data.status !== h.status) notifyStatusChange(h.tokenNumber, data.status);
+        if (data.status !== h.status) notifyStatusChange(slug, h.id, h.tokenNumber, data.status);
         updateOrderHistoryStatus(slug, h.id, data.status);
         fresh.push({ ...h, status: data.status });
       } else {

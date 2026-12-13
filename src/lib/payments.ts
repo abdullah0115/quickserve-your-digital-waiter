@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 // Mirrors the CHECK constraints in
-// supabase/migrations/20261212010000_bill_and_payments.sql — keep in sync.
+// supabase/migrations/20261212010000_bill_and_payments.sql and
+// 20261213000000_payment_proofs.sql — keep in sync.
 export const PAYMENT_METHODS = ["cash", "card", "raast", "easypaisa", "jazzcash", "bank_transfer", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
@@ -62,6 +63,10 @@ export interface OrderBill {
   paid_at: string | null;
   bill_requested_at: string | null;
   payment_claimed_at: string | null;
+  /** Customer tapped "Cash" and staff have been told to collect. */
+  cash_requested: boolean;
+  /** Screenshots this order can still upload (max 3). */
+  proofs_left: number;
   payment_options: {
     accounts: PaymentAccount[];
     qr_image_url: string | null;

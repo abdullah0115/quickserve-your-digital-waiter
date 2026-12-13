@@ -58,6 +58,7 @@ interface Order {
   total_amount: number; status: "pending" | "preparing" | "ready" | "completed" | "cancelled";
   table_number: string | null; order_type: string; notes: string | null; created_at: string;
   payment_status: PaymentStatus; payment_method: PaymentMethod | null; bill_requested_at: string | null;
+  payment_claimed_at: string | null; payment_proof_id: string | null;
 }
 interface QrCode { id: string; table_number: string; label: string; is_active: boolean; }
 

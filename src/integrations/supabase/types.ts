@@ -489,6 +489,7 @@ export type Database = {
           paid_at: string | null
           payment_claimed_at: string | null
           payment_method: string | null
+          payment_proof_id: string | null
           payment_status: string
           qr_code_id: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -512,6 +513,7 @@ export type Database = {
           paid_at?: string | null
           payment_claimed_at?: string | null
           payment_method?: string | null
+          payment_proof_id?: string | null
           payment_status?: string
           qr_code_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -534,6 +536,7 @@ export type Database = {
           paid_at?: string | null
           payment_claimed_at?: string | null
           payment_method?: string | null
+          payment_proof_id?: string | null
           payment_status?: string
           qr_code_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -551,10 +554,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "orders_payment_proof_id_fkey"
+            columns: ["payment_proof_id"]
+            isOneToOne: false
+            referencedRelation: "payment_proofs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "orders_qr_code_id_fkey"
             columns: ["qr_code_id"]
             isOneToOne: false
             referencedRelation: "qr_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_proofs: {
+        Row: {
+          business_id: string
+          created_at: string
+          file_deleted_at: string | null
+          id: string
+          method: string
+          order_id: string | null
+          sha256: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          file_deleted_at?: string | null
+          id?: string
+          method: string
+          order_id?: string | null
+          sha256: string
+          storage_path: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          file_deleted_at?: string | null
+          id?: string
+          method?: string
+          order_id?: string | null
+          sha256?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_proofs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_proofs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -825,10 +884,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      claim_order_payment: {
-        Args: { p_business_slug: string; p_method: string; p_order_id: string }
-        Returns: undefined
-      }
       create_order_with_items: {
         Args: {
           p_business_slug: string
@@ -843,6 +898,13 @@ export type Database = {
           id: string
           token_number: number
           total_amount: number
+        }[]
+      }
+      expired_payment_proofs: {
+        Args: { p_limit: number }
+        Returns: {
+          id: string
+          storage_path: string
         }[]
       }
       get_active_order_for_table: {
@@ -933,13 +995,35 @@ export type Database = {
         Returns: boolean
       }
       is_managed_setup_eligible: { Args: { p_city: string }; Returns: boolean }
+      mark_payment_proofs_deleted: {
+        Args: { p_ids: string[] }
+        Returns: undefined
+      }
+      payment_proof_check: {
+        Args: { p_business_slug: string; p_method: string; p_order_id: string }
+        Returns: string
+      }
       purge_expired_rows: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      record_payment_proof: {
+        Args: {
+          p_business_slug: string
+          p_method: string
+          p_order_id: string
+          p_sha256: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
       release_scan_menu_quota: {
         Args: { p_quota_hit_id: number }
         Returns: undefined
+      }
+      request_cash_payment: {
+        Args: { p_business_slug: string; p_order_id: string }
+        Returns: string
       }
       request_order_bill: {
         Args: { p_business_slug: string; p_order_id: string }

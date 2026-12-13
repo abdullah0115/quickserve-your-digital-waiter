@@ -81,6 +81,28 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Payment screenshots are nested <business>/<order>/<file>, so they're
+    // found through the payment_proofs table rather than a folder listing.
+    const { data: proofs, error: proofsError } = await supabase
+      .from("payment_proofs")
+      .select("storage_path")
+      .eq("business_id", business.id)
+      .is("file_deleted_at", null);
+    if (proofsError) {
+      console.error("delete-account: couldn't read payment screenshots", proofsError);
+      return respond({ error: "Couldn't remove your payment screenshots. Please try again." }, 500);
+    }
+    const proofPaths = (proofs ?? []).map((p: { storage_path: string }) => p.storage_path);
+    for (let i = 0; i < proofPaths.length; i += 100) {
+      const { error: proofRemoveError } = await supabase.storage
+        .from("payment-proofs")
+        .remove(proofPaths.slice(i, i + 100));
+      if (proofRemoveError) {
+        console.error("delete-account: couldn't remove payment screenshots", proofRemoveError);
+        return respond({ error: "Couldn't remove your payment screenshots. Please try again." }, 500);
+      }
+    }
+
     // rate_limit_hits deliberately has no FK; remove the business-scoped
     // scanner records explicitly so account deletion doesn't retain them.
     const { error: rateLimitError } = await supabase

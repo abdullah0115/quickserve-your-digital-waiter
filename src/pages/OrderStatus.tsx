@@ -13,6 +13,7 @@ import { SEO } from "@/components/SEO";
 import { cn } from "@/lib/utils";
 import { addOrderToHistory, updateOrderHistoryStatus } from "@/lib/orderHistory";
 import { playNotificationSound, unlockNotificationAudio, showBrowserNotification } from "@/lib/notificationSound";
+import { alertBillDue } from "@/lib/billAlert";
 import { ORDER_STATUS_LABEL, ACTIVE_ORDER_STATUSES } from "@/hooks/useMyOrders";
 import { CustomerBillCard } from "@/components/billing/CustomerBillCard";
 
@@ -114,12 +115,23 @@ export default function OrderStatus() {
           try {
             updateOrderHistoryStatus(slug, prev.id, next.status);
             const label = ORDER_STATUS_LABEL[next.status] ?? next.status;
-            toast.info(`Order #${prev.token_number} — ${label}`);
-            playNotificationSound();
-            showBrowserNotification(`Order #${prev.token_number} — ${label}`, {
-              body: next.status === "ready" ? "Please collect from the counter" : undefined,
-              icon: "/pwa-192x192.png",
-            });
+            const here = window.location.pathname + window.location.search;
+            const genericAlert = () => {
+              toast.info(`Order #${prev.token_number} — ${label}`);
+              playNotificationSound();
+              showBrowserNotification(`Order #${prev.token_number} — ${label}`, {
+                body: next.status === "ready" ? "Please collect from the counter" : undefined,
+                icon: "/pwa-192x192.png",
+                data: { url: here },
+              });
+            };
+            // Served and moved to "To collect": if it's still unpaid, the
+            // alert that matters is "your bill is ready", not "completed".
+            if (next.status === "completed") {
+              void alertBillDue(slug, prev.id, prev.token_number, here).then((shown) => { if (!shown) genericAlert(); });
+            } else {
+              genericAlert();
+            }
           } catch {
             // Already logged nowhere useful to the customer — the status
             // update itself below still goes through regardless.
