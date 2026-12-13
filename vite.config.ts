@@ -44,6 +44,8 @@ export default defineConfig({
       },
       
       workbox: {
+        // Notification tap handler (public/sw-notify.js).
+        importScripts: ['sw-notify.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff,woff2}'],
         
         runtimeCaching: [

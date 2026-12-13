@@ -51,6 +51,7 @@ export type Database = {
           total_orders: number
           total_revenue: number
         }
+        ComputedFields: never
         Insert: {
           avg_order_value?: number
           business_id: string
@@ -83,6 +84,42 @@ export type Database = {
           },
         ]
       }
+      business_payment_settings: {
+        Row: {
+          accounts: NonNullable<Json>
+          business_id: string
+          instructions: string | null
+          online_payments_enabled: boolean
+          qr_image_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accounts?: NonNullable<Json>
+          business_id: string
+          instructions?: string | null
+          online_payments_enabled?: boolean
+          qr_image_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          accounts?: NonNullable<Json>
+          business_id?: string
+          instructions?: string | null
+          online_payments_enabled?: boolean
+          qr_image_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_payment_settings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           address: string | null
@@ -107,6 +144,7 @@ export type Database = {
           theme_preset: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -159,6 +197,7 @@ export type Database = {
         Row: {
           city: string
         }
+        ComputedFields: never
         Insert: {
           city: string
         }
@@ -177,6 +216,7 @@ export type Database = {
           name: string
           name_urdu: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -294,6 +334,7 @@ export type Database = {
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id?: string | null
           created_at?: string
@@ -335,6 +376,52 @@ export type Database = {
           },
         ]
       }
+      order_bill_edits: {
+        Row: {
+          business_id: string
+          discount_amount: number
+          items: NonNullable<Json>
+          note: string | null
+          order_id: string
+          service_charge: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          discount_amount?: number
+          items?: NonNullable<Json>
+          note?: string | null
+          order_id: string
+          service_charge?: number
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          discount_amount?: number
+          items?: NonNullable<Json>
+          note?: string | null
+          order_id?: string
+          service_charge?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_bill_edits_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_bill_edits_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           added_by_name: string
@@ -347,6 +434,7 @@ export type Database = {
           price: number
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           added_by_name: string
           created_at?: string
@@ -386,53 +474,9 @@ export type Database = {
           },
         ]
       }
-      order_bill_edits: {
-        Row: {
-          business_id: string
-          discount_amount: number
-          items: Json
-          note: string | null
-          order_id: string
-          service_charge: number
-          updated_at: string
-        }
-        Insert: {
-          business_id: string
-          discount_amount?: number
-          items?: Json
-          note?: string | null
-          order_id: string
-          service_charge?: number
-          updated_at?: string
-        }
-        Update: {
-          business_id?: string
-          discount_amount?: number
-          items?: Json
-          note?: string | null
-          order_id?: string
-          service_charge?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "order_bill_edits_business_id_fkey"
-            columns: ["business_id"]
-            isOneToOne: false
-            referencedRelation: "businesses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_bill_edits_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: true
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       orders: {
         Row: {
+          bill_requested_at: string | null
           business_id: string
           completed_at: string | null
           created_at: string
@@ -442,6 +486,11 @@ export type Database = {
           notes: string | null
           notified_at: string | null
           order_type: Database["public"]["Enums"]["order_type"]
+          paid_at: string | null
+          payment_claimed_at: string | null
+          payment_method: string | null
+          payment_proof_id: string | null
+          payment_status: string
           qr_code_id: string | null
           status: Database["public"]["Enums"]["order_status"]
           table_number: string | null
@@ -449,7 +498,9 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          bill_requested_at?: string | null
           business_id: string
           completed_at?: string | null
           created_at?: string
@@ -459,6 +510,11 @@ export type Database = {
           notes?: string | null
           notified_at?: string | null
           order_type?: Database["public"]["Enums"]["order_type"]
+          paid_at?: string | null
+          payment_claimed_at?: string | null
+          payment_method?: string | null
+          payment_proof_id?: string | null
+          payment_status?: string
           qr_code_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_number?: string | null
@@ -467,6 +523,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bill_requested_at?: string | null
           business_id?: string
           completed_at?: string | null
           created_at?: string
@@ -476,6 +533,11 @@ export type Database = {
           notes?: string | null
           notified_at?: string | null
           order_type?: Database["public"]["Enums"]["order_type"]
+          paid_at?: string | null
+          payment_claimed_at?: string | null
+          payment_method?: string | null
+          payment_proof_id?: string | null
+          payment_status?: string
           qr_code_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_number?: string | null
@@ -492,10 +554,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "orders_payment_proof_id_fkey"
+            columns: ["payment_proof_id"]
+            isOneToOne: false
+            referencedRelation: "payment_proofs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "orders_qr_code_id_fkey"
             columns: ["qr_code_id"]
             isOneToOne: false
             referencedRelation: "qr_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_proofs: {
+        Row: {
+          business_id: string
+          created_at: string
+          file_deleted_at: string | null
+          id: string
+          method: string
+          order_id: string | null
+          sha256: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          file_deleted_at?: string | null
+          id?: string
+          method: string
+          order_id?: string | null
+          sha256: string
+          storage_path: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          file_deleted_at?: string | null
+          id?: string
+          method?: string
+          order_id?: string | null
+          sha256?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_proofs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_proofs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -505,7 +623,7 @@ export type Database = {
           analytics_level: string
           currency: string | null
           display_order: number
-          features: Json
+          features: NonNullable<Json>
           has_watermark: boolean
           is_active: boolean
           max_orders_per_day: number | null
@@ -516,15 +634,16 @@ export type Database = {
           paddle_setup_fee_price_id: string | null
           plan_type: string
           requires_city_match: boolean
-          scan_menu_limit: number | null
+          scan_menu_limit: number
           setup_fee: number
           support_level: string
         }
+        ComputedFields: never
         Insert: {
           analytics_level?: string
           currency?: string | null
           display_order?: number
-          features?: Json
+          features?: NonNullable<Json>
           has_watermark?: boolean
           is_active?: boolean
           max_orders_per_day?: number | null
@@ -535,7 +654,7 @@ export type Database = {
           paddle_setup_fee_price_id?: string | null
           plan_type: string
           requires_city_match?: boolean
-          scan_menu_limit?: number | null
+          scan_menu_limit: number
           setup_fee?: number
           support_level?: string
         }
@@ -543,7 +662,7 @@ export type Database = {
           analytics_level?: string
           currency?: string | null
           display_order?: number
-          features?: Json
+          features?: NonNullable<Json>
           has_watermark?: boolean
           is_active?: boolean
           max_orders_per_day?: number | null
@@ -554,7 +673,7 @@ export type Database = {
           paddle_setup_fee_price_id?: string | null
           plan_type?: string
           requires_city_match?: boolean
-          scan_menu_limit?: number | null
+          scan_menu_limit?: number
           setup_fee?: number
           support_level?: string
         }
@@ -570,6 +689,7 @@ export type Database = {
           scan_count: number
           table_number: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -604,6 +724,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           bucket_key: string
           created_at?: string
@@ -629,6 +750,7 @@ export type Database = {
           trial_ends_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -678,6 +800,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           business_id?: string | null
           created_at?: string
@@ -725,7 +848,7 @@ export type Database = {
         }[]
       }
       admin_list_businesses: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           current_period_end: string
@@ -777,6 +900,13 @@ export type Database = {
           total_amount: number
         }[]
       }
+      expired_payment_proofs: {
+        Args: { p_limit: number }
+        Returns: {
+          id: string
+          storage_path: string
+        }[]
+      }
       get_active_order_for_table: {
         Args: { p_qr_code_id: string }
         Returns: {
@@ -808,6 +938,10 @@ export type Database = {
       get_business_watermark: {
         Args: { p_business_id: string }
         Returns: boolean
+      }
+      get_order_bill: {
+        Args: { p_business_slug: string; p_order_id: string }
+        Returns: Json
       }
       get_order_status: {
         Args: {
@@ -861,7 +995,51 @@ export type Database = {
         Returns: boolean
       }
       is_managed_setup_eligible: { Args: { p_city: string }; Returns: boolean }
-      purge_expired_rows: { Args: never; Returns: undefined }
+      mark_payment_proofs_deleted: {
+        Args: { p_ids: string[] }
+        Returns: undefined
+      }
+      payment_proof_check: {
+        Args: { p_business_slug: string; p_method: string; p_order_id: string }
+        Returns: string
+      }
+      purge_expired_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      record_payment_proof: {
+        Args: {
+          p_business_slug: string
+          p_method: string
+          p_order_id: string
+          p_sha256: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
+      release_scan_menu_quota: {
+        Args: { p_quota_hit_id: number }
+        Returns: undefined
+      }
+      request_cash_payment: {
+        Args: { p_business_slug: string; p_order_id: string }
+        Returns: string
+      }
+      request_order_bill: {
+        Args: { p_business_slug: string; p_order_id: string }
+        Returns: string
+      }
+      reserve_scan_menu_quota: {
+        Args: { p_business_id: string }
+        Returns: {
+          allowed: boolean
+          is_trial: boolean
+          quota_hit_id: number
+          scans_limit: number
+          scans_used: number
+        }[]
+      }
+      reset_order_payment: { Args: { p_order_id: string }; Returns: undefined }
       resolve_qr_code: {
         Args: { p_qr_id: string }
         Returns: {
@@ -871,10 +1049,20 @@ export type Database = {
           table_number: string
         }[]
       }
+      settle_order_payment: {
+        Args: { p_method: string; p_order_id: string }
+        Returns: undefined
+      }
+      valid_payment_accounts: { Args: { p_accounts: Json }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "owner" | "staff"
-      notification_type: "new_order" | "order_ready" | "order_completed"
+      notification_type:
+        | "new_order"
+        | "order_ready"
+        | "order_completed"
+        | "bill_requested"
+        | "payment_claimed"
       order_status:
         | "pending"
         | "preparing"
@@ -897,12 +1085,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -926,11 +1114,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -951,11 +1139,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -976,11 +1164,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -993,11 +1181,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1013,7 +1201,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "owner", "staff"],
-      notification_type: ["new_order", "order_ready", "order_completed"],
+      notification_type: [
+        "new_order",
+        "order_ready",
+        "order_completed",
+        "bill_requested",
+        "payment_claimed",
+      ],
       order_status: ["pending", "preparing", "ready", "completed", "cancelled"],
       order_type: ["dine_in", "takeaway"],
     },
