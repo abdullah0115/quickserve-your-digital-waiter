@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, QrCode, Monitor, Smartphone, BarChart3, Zap, Lock, Check, Sparkles, ShieldCheck, KeyRound, Database, Radar, MessageCircle, UtensilsCrossed, Rocket } from "lucide-react";
+import { ArrowRight, QrCode, Monitor, Smartphone, BarChart3, Zap, Lock, Check, Sparkles, ShieldCheck, KeyRound, Database, Radar, MessageCircle, UtensilsCrossed, Rocket, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/MarketingShell";
+import { LiveDemo } from "@/components/marketing/LiveDemo";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE_URL, whatsappLink } from "@/lib/site";
@@ -132,9 +133,9 @@ export default function Home() {
                       </Button>
                     </a>
                   )}
-                  <a href="#how-it-works" className="w-full sm:w-auto">
+                  <a href="#demo" className="w-full sm:w-auto">
                     <Button size="lg" variant="outline" className="w-full h-12 px-7 text-base">
-                      How it works
+                      <Play className="mr-2 w-4 h-4" /> See it in action
                     </Button>
                   </a>
                 </div>
@@ -192,6 +193,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* LIVE DEMO — one order, scan to paid */}
+        <LiveDemo />
 
         {/* FEATURES */}
         <section id="features" className="py-16 md:py-20 lg:py-28 scroll-mt-16">
