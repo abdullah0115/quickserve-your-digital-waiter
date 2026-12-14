@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Check, MapPin, MessageCircle, Sparkles } from "lucide-react";
+import { Check, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/MarketingShell";
@@ -91,10 +91,6 @@ export default function Pricing() {
 
         <section className="container mx-auto px-5 lg:px-8 pt-10 md:pt-16 pb-10 md:pb-12 text-center">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/15 border border-accent/30 mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-accent" />
-              <span className="text-xs font-medium">Simple, fair pricing</span>
-            </div>
             <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-balance">
               Pricing that scales with you
             </h1>
