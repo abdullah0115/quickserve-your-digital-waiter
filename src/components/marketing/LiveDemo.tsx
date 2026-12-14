@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { Helmet } from "react-helmet-async";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  ArrowLeft, Banknote, BadgeCheck, BarChart3, Bell, Check, CheckCircle, ChefHat, Clock, Copy, Hourglass, ImageIcon, ImageUp,
+  ArrowLeft, Banknote, BadgeCheck, BarChart3, Bell, Check, CheckCircle, ChefHat, Clock, Copy, Hourglass, ImageUp,
   LayoutDashboard, ListOrdered, Minus, Pause, Play, Plus, QrCode, ReceiptText, Search, Settings,
   ShoppingCart, Signal, Smartphone, UtensilsCrossed, Wallet, Wifi,
 } from "lucide-react";
@@ -84,6 +84,9 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const PHONE_PAD = 8;
 const KDS_FULL = { w: 980, h: 680 };
 const KDS_COMPACT = { w: 480, h: 340 };
+// Desktop stage, drawn at this size then scaled to fit the screen: phone on the left, kitchen overlapping to the right.
+const STAGE = { w: 1152, h: 700 };
+const HEADER_H = 64; // MarketingShell's sticky header (h-16)
 
 /** A finger tap: lands, presses, lifts. Parent must be `relative`. */
 function Tap({ on }: { on: boolean }) {
@@ -103,13 +106,28 @@ function Tap({ on }: { on: boolean }) {
   );
 }
 
+function useElementHeight<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setHeight(el.offsetHeight);
+    const ro = new ResizeObserver(() => setHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, height] as const;
+}
+
 function useElementWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setWidth(el.getBoundingClientRect().width);
+    // offsetWidth, not getBoundingClientRect: the desktop stage is CSS-scaled and this needs the unscaled width.
+    setWidth(el.offsetWidth);
     const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
@@ -602,7 +620,7 @@ function KdsCard({ p, highlight }: { p: number; highlight: boolean }) {
       {col === "completed" && pay === "claimed" && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2 rounded-lg border border-accent/50 bg-accent/10 p-2">
           <p className="text-xs leading-snug"><strong>Easypaisa</strong> screenshot sent · waiting 1 min</p>
-          <span className="flex h-8 items-center justify-center whitespace-nowrap rounded-md border bg-card text-xs font-medium"><ImageIcon className="mr-1.5 h-3.5 w-3.5" /> View screenshot</span>
+          <span className="flex h-8 items-center justify-center whitespace-nowrap rounded-md border bg-card text-xs font-medium">View screenshot</span>
           <span className="relative flex h-8 items-center justify-center rounded-md bg-status-ready text-xs font-medium text-white">Received<Tap on={p === at("tapReceived")} /></span>
           <span className="flex h-8 items-center justify-center rounded-md border bg-card text-xs font-medium">Not received</span>
         </motion.div>
@@ -818,11 +836,21 @@ export function LiveDemo() {
     stageRef.current = el;
     if (el) setStageWidth(el.getBoundingClientRect().width);
   }, []);
+  const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? { w: 1280, h: 800 } : { w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
-    const onResize = () => { if (stageRef.current) setStageWidth(stageRef.current.getBoundingClientRect().width); };
+    const onResize = () => {
+      if (stageRef.current) setStageWidth(stageRef.current.getBoundingClientRect().width);
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+  // Desktop: the step rail plus phone and kitchen must fit one screen under the sticky header,
+  // so the whole stage is drawn at a fixed size and scaled down to the height that's left.
+  const desktop = viewport.w >= 1024;
+  const [railRef, railHeight] = useElementHeight<HTMLDivElement>();
+  const fitH = viewport.h - HEADER_H - railHeight - 28;
+  const stageScale = desktop && stageWidth ? Math.min(1, stageWidth / STAGE.w, Math.max(0.5, fitH / STAGE.h)) : 1;
   const placeRef = useRef<HTMLSpanElement>(null);
   const newColRef = useRef<HTMLDivElement>(null);
   const inView = useInView(sectionRef, { amount: 0.3 });
@@ -853,7 +881,7 @@ export function LiveDemo() {
   const nextFrac = (p + 1 - stepStart) / (stepEnd - stepStart);
 
   return (
-    <section id="demo" ref={sectionRef} className="scroll-mt-16 overflow-hidden bg-muted/40 py-16 md:py-20 lg:py-28">
+    <section ref={sectionRef} className="overflow-hidden bg-muted/40 py-16 md:py-20 lg:py-28">
       <Helmet>
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&display=swap" rel="stylesheet" />
@@ -866,8 +894,10 @@ export function LiveDemo() {
           </p>
         </div>
 
+        {/* "See it in action" lands here, so the rail and the stage below it fill the screen together. */}
+        <div id="demo" ref={railRef} className="flex scroll-mt-[72px] flex-col gap-5 pb-6 lg:gap-3 lg:pb-5">
         {/* step rail */}
-        <div className="mx-auto mb-8 flex max-w-6xl items-start gap-3 md:mb-10">
+        <div className="mx-auto flex w-full max-w-6xl items-start gap-3">
           <ol className="grid flex-1 grid-cols-6 gap-2 md:gap-4">
             {STEPS.map((s, i) => {
               const done = i < step;
@@ -892,7 +922,6 @@ export function LiveDemo() {
                     <span className={cn("mt-3 hidden text-sm font-semibold transition-colors md:block", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
                       {s.title}
                     </span>
-                    <span className={cn("mt-1 hidden text-xs leading-relaxed transition-colors lg:block", active ? "text-muted-foreground" : "text-muted-foreground/60")}>{s.body}</span>
                   </button>
                 </li>
               );
@@ -907,22 +936,40 @@ export function LiveDemo() {
             {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
           </button>
         </div>
-        {/* active step caption, small screens */}
-        <div className="mx-auto mb-6 max-w-md text-center lg:hidden" aria-live="off">
-          <div className="font-display text-xl font-semibold">{step + 1}. {STEPS[step].title}</div>
-          <p className="mt-1 text-sm text-muted-foreground">{STEPS[step].body}</p>
+        {/* active step caption (fixed two-line height on desktop so the stage scale never jumps) */}
+        <div className="mx-auto max-w-md text-center lg:min-h-[2.5rem] lg:max-w-3xl" aria-live="off">
+          <div className="font-display text-xl font-semibold lg:hidden">{step + 1}. {STEPS[step].title}</div>
+          <p className="mt-1 text-sm text-muted-foreground lg:mt-0">{STEPS[step].body}</p>
+        </div>
         </div>
 
         {/* stage */}
-        <div ref={setStage} className="relative mx-auto flex max-w-6xl flex-col items-center gap-6 lg:block lg:h-[640px]">
-          <div className="relative z-20 lg:absolute lg:left-4 lg:top-0">
-            <Phone p={p} reduced={reduced} placeRef={placeRef} width={stageWidth && stageWidth < 400 ? 250 : 280} />
+        {desktop ? (
+          <div ref={setStage} className="relative mx-auto max-w-6xl" style={{ height: STAGE.h * stageScale }}>
+            <div
+              className="absolute left-1/2 top-0"
+              style={{ width: STAGE.w, height: STAGE.h, transform: `translateX(-50%) scale(${stageScale})`, transformOrigin: "top center" }}
+            >
+              <div className="absolute left-4 top-0 z-20">
+                <Phone p={p} reduced={reduced} placeRef={placeRef} width={280} />
+              </div>
+              <div className="absolute left-[240px] right-0 top-12">
+                <Kitchen p={p} newColRef={newColRef} />
+              </div>
+            </div>
+            {p === at("send") && !reduced && <Flight stageRef={stageRef} fromRef={placeRef} toRef={newColRef} />}
           </div>
-          <div className="w-full max-w-[680px] lg:absolute lg:left-[240px] lg:w-auto lg:right-0 lg:top-12 lg:max-w-none">
-            <Kitchen p={p} newColRef={newColRef} />
+        ) : (
+          <div ref={setStage} className="relative mx-auto flex max-w-6xl flex-col items-center gap-6">
+            <div className="relative z-20">
+              <Phone p={p} reduced={reduced} placeRef={placeRef} width={stageWidth && stageWidth < 400 ? 250 : 280} />
+            </div>
+            <div className="w-full max-w-[680px]">
+              <Kitchen p={p} newColRef={newColRef} />
+            </div>
+            {p === at("send") && !reduced && <Flight stageRef={stageRef} fromRef={placeRef} toRef={newColRef} />}
           </div>
-          {p === at("send") && !reduced && <Flight stageRef={stageRef} fromRef={placeRef} toRef={newColRef} />}
-        </div>
+        )}
       </div>
     </section>
   );
