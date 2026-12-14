@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, QrCode, Monitor, Smartphone, BarChart3, Zap, Lock, Check, Sparkles, ShieldCheck, KeyRound, Database, Radar, MessageCircle, UtensilsCrossed, Rocket, Play } from "lucide-react";
+import { ArrowRight, QrCode, Monitor, Smartphone, BarChart3, Zap, Lock, Check, KeyRound, Database, Radar, MessageCircle, UtensilsCrossed, Rocket, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/MarketingShell";
@@ -109,10 +109,6 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
               >
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/15 text-accent-foreground border border-accent/30 mb-5 md:mb-6">
-                  <Sparkles className="w-3.5 h-3.5 text-accent" />
-                  <span className="text-xs font-medium">Now onboarding restaurants · We set it up for you</span>
-                </div>
                 <h1 className="font-display text-[2.6rem] sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] text-balance">
                   Eliminate the queue.
                   <br />
@@ -201,9 +197,6 @@ export default function Home() {
         <section id="features" className="py-16 md:py-20 lg:py-28 scroll-mt-16">
           <div className="container mx-auto px-5 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10 md:mb-16">
-              <div className="inline-block px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-medium mb-4">
-                EVERYTHING YOU NEED
-              </div>
               <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-balance">
                 Built for the way restaurants really work
               </h2>
@@ -294,9 +287,6 @@ export default function Home() {
         <section id="how-it-works" className="py-16 md:py-20 lg:py-28 scroll-mt-16">
           <div className="container mx-auto px-5 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10 md:mb-16">
-              <div className="inline-block px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-medium mb-4">
-                HOW IT WORKS
-              </div>
               <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-balance">
                 Live in three simple steps
               </h2>
@@ -336,9 +326,6 @@ export default function Home() {
         <section id="security" className="py-16 md:py-20 lg:py-28 bg-muted/40">
           <div className="container mx-auto px-5 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10 md:mb-16">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-medium mb-4">
-                <ShieldCheck className="w-3.5 h-3.5" /> TRUST &amp; SECURITY
-              </div>
               <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-balance">
                 Security isn't an afterthought
               </h2>
