@@ -19,7 +19,7 @@ const slugify = (s: string) =>
 // Top-level static routes in App.tsx — a business slug matching one of these
 // would be shadowed and never reachable at "/:slug".
 const RESERVED_SLUGS = new Set([
-  "pricing", "auth", "onboarding", "dashboard", "admin", "privacy", "terms", "refund",
+  "pricing", "auth", "onboarding", "dashboard", "admin", "privacy", "terms", "refund", "blog", "demo",
 ]);
 
 export default function Onboarding() {
