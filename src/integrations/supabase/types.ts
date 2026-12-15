@@ -900,6 +900,15 @@ export type Database = {
           total_amount: number
         }[]
       }
+      demo_business_id: { Args: Record<PropertyKey, never>; Returns: string }
+      demo_set_order_status: {
+        Args: { p_order_id: string; p_status: string }
+        Returns: undefined
+      }
+      demo_settle_order: {
+        Args: { p_method: string; p_order_id: string }
+        Returns: undefined
+      }
       expired_payment_proofs: {
         Args: { p_limit: number }
         Returns: {
@@ -939,6 +948,7 @@ export type Database = {
         Args: { p_business_id: string }
         Returns: boolean
       }
+      get_demo_board: { Args: Record<PropertyKey, never>; Returns: Json }
       get_order_bill: {
         Args: { p_business_slug: string; p_order_id: string }
         Returns: Json

@@ -25,6 +25,9 @@ export function MarketingNav() {
           <Link to="/pricing" className="text-sm font-medium text-muted-foreground hover:text-foreground transition">Pricing</Link>
           <a href="/#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition">Features</a>
           <a href="/#how-it-works" className="text-sm font-medium text-muted-foreground hover:text-foreground transition">How it works</a>
+          <Link to="/demo" className="text-sm font-medium text-muted-foreground hover:text-foreground transition inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Live demo
+          </Link>
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
@@ -62,6 +65,7 @@ export function MarketingNav() {
               { to: "/#features", label: "Features" },
               { to: "/#how-it-works", label: "How it works" },
               { to: "/pricing", label: "Pricing" },
+              { to: "/demo", label: "Live demo" },
             ].map((l) => (
               <a key={l.label} href={l.to} onClick={() => setOpen(false)} className="py-3 text-base font-medium border-b border-border/60">
                 {l.label}

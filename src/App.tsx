@@ -19,6 +19,7 @@ const BusinessLanding = lazy(() => import("./pages/BusinessLanding"));
 const Menu = lazy(() => import("./pages/Menu"));
 const OrderStatus = lazy(() => import("./pages/OrderStatus"));
 const DisplayScreen = lazy(() => import("./pages/DisplayScreen"));
+const Demo = lazy(() => import("./pages/Demo"));
 import { OfflineIndicator } from "./components/OfflineIndicator"
 
 ;
@@ -74,6 +75,7 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/refund" element={<Refund />} />
         <Route path="/blog" element={<Blog />} />
+        <Route path="/demo" element={<Demo />} />
         <Route path="/:slug" element={<BusinessLanding />} />
         <Route path="/:slug/menu" element={<Menu />} />
         <Route path="/:slug/order/:token" element={<OrderStatus />} />
