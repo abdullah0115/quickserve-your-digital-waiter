@@ -5,7 +5,7 @@ import {
   Coffee, LayoutDashboard, UtensilsCrossed, ClipboardList, QrCode as QrIcon,
   BarChart3, Settings, LogOut, Plus, Loader2, ChefHat, Bell, CheckCircle, Clock,
   Trash2, ExternalLink, Eye, Monitor, TrendingUp, TrendingDown, ShieldCheck, Printer, ScanLine, TriangleAlert, RefreshCw,
-  Download, ReceiptText, Wallet,
+  Download, ReceiptText, Wallet, Sparkles,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { QrPrintDialog } from "@/components/qr-print/QrPrintDialog";
@@ -42,6 +42,7 @@ import type { ThemePresetKey } from "@/lib/theme";
 import { OrderBillDialog } from "@/components/billing/OrderBillDialog";
 import { PaymentActions, PaymentBadge } from "@/components/billing/PaymentActions";
 import { PaymentSettingsCard } from "@/components/billing/PaymentSettingsCard";
+import { AiAgent } from "@/components/agent/AiAgent";
 import type { PaymentMethod, PaymentStatus } from "@/lib/payments";
 import { getAutoPrintOnPaid, setAutoPrintOnPaid } from "@/lib/billPrint";
 
@@ -69,6 +70,7 @@ const NAV = [
   { id: "menu", label: "Menu", icon: UtensilsCrossed },
   { id: "qr", label: "QR Codes", icon: QrIcon },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
+  { id: "agent", label: "AI Agent", icon: Sparkles },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -237,6 +239,7 @@ export default function Dashboard() {
             {tab === "menu" && <MenuManager business={business} />}
             {tab === "qr" && <QrManager business={business} limits={limits} usage={planUsage} />}
             {tab === "analytics" && <Analytics business={business} limits={limits} />}
+            {tab === "agent" && <AiAgent business={business} />}
             {tab === "settings" && <SettingsPanel business={business} onUpdate={setBusiness} />}
           </div>
         </main>

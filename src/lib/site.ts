@@ -7,7 +7,8 @@ export const SITE_URL = "https://quickwaiterz.com";
 
 /** Auth redirects and shareable links always use the canonical domain in production. */
 export function getAppOrigin(): string {
-  if (import.meta.env.DEV) return window.location.origin;
+  // VITE_TEST_SITE is set only for the AI agent preview, so its QR codes open the preview.
+  if (import.meta.env.DEV || import.meta.env.VITE_TEST_SITE) return window.location.origin;
   return SITE_URL;
 }
 
