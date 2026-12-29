@@ -105,7 +105,7 @@ export function AiAgent({ business }: { business: { id: string; slug: string } }
 
           <Card><CardContent className="p-6">
             <h2 className="font-display text-lg font-semibold">How the agent worked</h2>
-            <p className="text-sm text-muted-foreground mt-0.5 mb-2">Gemini chose these steps itself. Open one to see the data.</p>
+            <p className="text-sm text-muted-foreground mt-0.5 mb-2">Gemini chose these tools itself. Open one to see the data.</p>
             <ol className="divide-y">
               {result.steps.map((step, i) => <StepRow key={i} step={step} number={i + 1} />)}
             </ol>
