@@ -31,8 +31,9 @@ function getRules() {
 - Get every fact and number from the tools. Never calculate or guess a number.
 - If the tools cannot answer, say so.
 - Write short, simple, plain text without markdown.
-- Write to the restaurant in English. Write to customers in friendly Roman Urdu: invite them back and mention their favourite dish. Do not offer discounts.
-- Answer a question in the same language and script it was asked in.`;
+- If you are asked a question, answer it directly, in the language of the question.
+- Write notifications and summaries in English.
+- Only write_customer_message is for customers: use friendly Roman Urdu, invite them back, mention their favourite dish, offer no discount.`;
 }
 
 async function runAgent(run: Run, question?: string) {
