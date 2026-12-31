@@ -71,6 +71,18 @@ export default function Home() {
       .then(({ data }) => setHomePlans((data as typeof homePlans) ?? []));
   }, []);
 
+  // Botmate chatbot, home page only.
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "https://botmate-ai.vercel.app/embed/chatbot.js";
+    script.dataset.chatbotId = "2567bd6827ab3c3b8ac930c53ba0c09f";
+    document.body.appendChild(script);
+    return () => {
+      script.remove();
+      document.getElementById("botmate-chatbot")?.remove();
+    };
+  }, []);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
